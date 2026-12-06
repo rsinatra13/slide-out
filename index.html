@@ -105,16 +105,18 @@ function reset(){P.forEach(p=>{p.r=p.hr;p.c=p.hc});moves=0;update();say(mode==='
 function setMode(m){mode=m;$('mP').classList.toggle('on',m==='play');$('mE').classList.toggle('on',m==='edit');$('tools').style.display=$('shapes').style.display=m==='edit'?'':'none';reset();ghost()}
 sv.onpointerdown=e=>{const[c,r]=cell(e);
  if(mode==='play'){const g=e.target.closest('.pc');if(!g||busy||won())return;const i=+g.dataset.i;drag={i,x:e.clientX,y:e.clientY,r:P[i].r,c:P[i].c};sv.setPointerCapture(e.pointerId);g.classList.add('drag');return}
+ if(tool()!=='erase'){const i=P.findIndex(p=>p.cells.some(([a,b])=>p.r+a===r&&p.c+b===c));if(i>=0){drag={i,edit:1,x:c,y:r,r:P[i].r,c:P[i].c};sv.setPointerCapture(e.pointerId);pcs.children[i].classList.add('drag');return}}
  if(tool()==='erase'){const i=P.findIndex(p=>p.cells.some(([a,b])=>p.r+a===r&&p.c+b===c));if(i>=0){P.splice(i,1);build()}return}
  const t=tool()==='target',cells=rotc(K[shape].c,rot),j=t?P.findIndex(p=>p.t):-1;
  if(fit(cells,r,c,j)){if(j>=0)P.splice(j,1);P.push({kind:shape,cells,t,hr:r,hc:c,r,c});build();opt=null}};
 sv.onpointermove=e=>{
+ if(drag&&drag.edit){const[c,r]=cell(e),p=P[drag.i],nr=drag.r+r-drag.y,nc=drag.c+c-drag.x;if(fit(p.cells,nr,nc,drag.i)){p.r=p.hr=nr;p.c=p.hc=nc;update()}hov=null;ghost();return}
  if(drag){const p=P[drag.i],s=sv.getBoundingClientRect().width/vb()[2],dx=(e.clientX-drag.x)/s,dy=(e.clientY-drag.y)/s,hz=Math.abs(dx)>Math.abs(dy),k=Math.round(hz?dx:dy),d=Math.sign(k);let r=drag.r,c=drag.c;
   for(let j=1;j<=Math.abs(k);j++){const nr=drag.r+(hz?0:d*j),nc=drag.c+(hz?d*j:0);if(can(drag.i,nr,nc)){r=nr;c=nc}else break}
   p.r=r;p.c=c;update();return}
  if(mode==='edit'){const[c,r]=cell(e);hov=[r,c];ghost()}};
 sv.onpointerleave=()=>{hov=null;ghost()};
-sv.onpointerup=sv.onpointercancel=()=>{if(!drag)return;pcs.children[drag.i].classList.remove('drag');const p=P[drag.i];
+sv.onpointerup=sv.onpointercancel=()=>{if(!drag)return;pcs.children[drag.i].classList.remove('drag');if(drag.edit){drag=null;opt=null;say('Tile moved. Tap an empty cell to place the selected shape.');return}const p=P[drag.i];
  if(p.r!==drag.r||p.c!==drag.c)moves++;drag=null;
  if(won())say(`<b>Solved in ${moves} moves.</b>${opt?` The shortest solution is ${opt}.`:''}`);else say(`Moves: ${moves}`)};
 
