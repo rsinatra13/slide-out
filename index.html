@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Slide-out puzzle designer</title>
+<style>
+:root{--bg:#eef1f0;--panel:#fff;--ink:#172126;--mute:#587078;--line:#cdd7da;--tray:#2a3a42;--cell:#3a4e58;--corr:#dfe6e8;--brass:#d99a0b;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11181c;--panel:#192329;--ink:#dfe7ea;--mute:#8ea0a8;--line:#2c3b43;--corr:#1a252b;--brass:#f0b429}}
+:root[data-theme="dark"]{--bg:#11181c;--panel:#192329;--ink:#dfe7ea;--mute:#8ea0a8;--line:#2c3b43;--corr:#1a252b;--brass:#f0b429}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif}
+header{max-width:980px;margin:0 auto;padding:22px 20px 0}
+h1{margin:0;font-size:1.9rem;font-weight:800;letter-spacing:-.02em}
+header p{margin:.2rem 0 0;color:var(--mute)}
+.wrap{display:flex;flex-wrap:wrap;gap:24px;max-width:980px;margin:0 auto;padding:18px 20px 32px}
+.board{flex:1 1 380px;max-width:560px}
+aside{flex:1 1 280px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:14px;align-content:start}
+#sv{width:100%;height:auto;display:block;touch-action:none;user-select:none}
+.tray{fill:var(--tray)}.cl{fill:var(--cell)}.co{fill:var(--corr);stroke:var(--brass);stroke-width:.04;stroke-dasharray:.12 .12}
+.pc{transition:transform .16s ease;cursor:grab}.pc.drag{transition:none;cursor:grabbing}
+#st{min-height:2.9em;margin:.6rem 0 0;color:var(--mute)}#st b{color:var(--ink)}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+legend{font-weight:600;padding:0;margin-bottom:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label{display:flex;gap:6px;align-items:center}
+input[type=number],select{width:4.2rem;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+select{width:auto}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--brass)}button.on{background:var(--brass);border-color:var(--brass);color:#1a1405}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.shape{display:grid;grid-template-columns:auto 44px 1fr auto;gap:8px;align-items:center}
+.shape small{color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.pc{transition:none}}
+</style><link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2a3a42">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Slide-out">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+<header><h1>Slide-out puzzle designer</h1><p>Slide the tiles until the gold tile leaves through the opening.</p></header>
+<div class="wrap">
+<section class="board"><svg id="sv" role="img" aria-label="Puzzle tray"><g id="bg"></g><g id="pcs"></g><g id="gh" pointer-events="none"></g></svg><p id="st" aria-live="polite"></p></section>
+<aside>
+<div class="row"><button id="mP" class="on">Play</button><button id="mE">Edit</button><button id="bR">Reset</button></div>
+<div class="row"><button id="bG">Generate puzzle</button><button id="bC">Refine</button><button id="bS">Solve</button><button id="bH">Show solution</button></div>
+<fieldset><legend>Tray</legend>
+<div class="row"><label>Width <input type="number" id="iw" value="5" min="3" max="7"></label><label>Height <input type="number" id="ih" value="5" min="3" max="7"></label></div>
+<div class="row"><label>Opening on <select id="isd"><option>bottom</option><option>top</option><option>left</option><option>right</option></select></label></div>
+<div class="row"><label>starts at <input type="number" id="ist" value="1" min="0" max="6"></label><label>size <input type="number" id="iln" value="2" min="1" max="4"></label></div>
+</fieldset>
+<fieldset id="tools"><legend>Edit tools</legend>
+<div class="row"><label><input type="radio" name="tool" value="place" checked> Place tile</label><label><input type="radio" name="tool" value="target"> Place gold tile</label><label><input type="radio" name="tool" value="erase"> Erase</label></div>
+<div class="row"><button id="bRot">Rotate (R)</button><button id="bClr">Clear tray</button></div>
+</fieldset>
+<fieldset id="shapes"><legend>Shapes <small style="font-weight:400;color:var(--mute)">(pick one to place; tick to include when generating)</small></legend></fieldset>
+</aside></div>
+<script>
+const K={sq:{n:'Square',c:[[0,0]],col:'#6c8ea4'},dom:{n:'Domino',c:[[0,0],[0,1]],col:'#8a7fb0'},big:{n:'Block 2×2',c:[[0,0],[0,1],[1,0],[1,1]],col:'#4f9a86'},bar:{n:'Bar 1×3',c:[[0,0],[0,1],[0,2]],col:'#b0728a'},L:{n:'L shape',c:[[0,0],[1,0],[2,0],[2,1]],col:'#c9824f'},T:{n:'T shape',c:[[0,0],[0,1],[0,2],[1,1]],col:'#7fa05b'}};
+const TC='#f0b429',M=4,$=id=>document.getElementById(id);
+const norm=c=>{const a=Math.min(...c.map(x=>x[0])),b=Math.min(...c.map(x=>x[1]));return c.map(x=>[x[0]-a,x[1]-b])};
+const rotc=(c,k)=>{for(let i=0;i<k;i++)c=norm(c.map(([r,q])=>[q,-r]));return c};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,isNaN(v)?a:v));
+const cfg={W:5,H:5,side:'bottom',start:1,len:2};
+let P=[],mode='play',rot=0,shape='L',moves=0,opt=null,drag=null,hov=null,busy=false;
+const sv=$('sv'),pcs=$('pcs');
+const inside=(r,c)=>r>=0&&r<cfg.H&&c>=0&&c<cfg.W;
+function corr(r,c){const{W,H,side,start:e,len}=cfg,f=e+len;
+ if(side==='bottom')return r>=H&&r<H+M&&c>=e&&c<f;if(side==='top')return r<0&&r>=-M&&c>=e&&c<f;
+ if(side==='left')return c<0&&c>=-M&&r>=e&&r<f;return c>=W&&c<W+M&&r>=e&&r<f}
+const okCell=(t,r,c)=>inside(r,c)||(t&&corr(r,c));
+function vb(){const{W,H,side}=cfg,m=4.3;let x=-.5,y=-.5,w=W+1,h=H+1;
+ if(side==='bottom')h+=m;if(side==='top'){y-=m;h+=m}if(side==='left'){x-=m;w+=m}if(side==='right')w+=m;return[x,y,w,h]}
+function sr(a0,a1,d0,d1){const{W,H,side}=cfg;
+ if(side==='bottom')return[a0,H+d0,a1-a0,d1-d0];if(side==='top')return[a0,-d1,a1-a0,d1-d0];
+ if(side==='left')return[-d1,a0,d1-d0,a1-a0];return[W+d0,a0,d1-d0,a1-a0]}
+const R=a=>`x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}"`;
+function readCfg(){cfg.W=clamp(+$('iw').value,3,7);cfg.H=clamp(+$('ih').value,3,7);cfg.side=$('isd').value;
+ const lim=cfg.side==='top'||cfg.side==='bottom'?cfg.W:cfg.H;cfg.len=clamp(+$('iln').value,1,Math.min(4,lim));cfg.start=clamp(+$('ist').value,0,lim-cfg.len);
+ $('iw').value=cfg.W;$('ih').value=cfg.H;$('iln').value=cfg.len;$('ist').value=cfg.start;$('ist').max=lim-cfg.len}
+function build(){
+ sv.setAttribute('viewBox',vb().join(' '));const{W,H,start:s,len:l}=cfg;
+ let o=`<rect class="co" ${R(sr(s,s+l,.25,M))}/><rect class="tray" x="-.25" y="-.25" width="${W+.5}" height="${H+.5}" rx=".3"/>`;
+ for(let r=0;r<H;r++)for(let c=0;c<W;c++)o+=`<rect class="cl" x="${c+.03}" y="${r+.03}" width=".94" height=".94" rx=".08"/>`;
+ $('bg').innerHTML=o+`<rect class="cl" ${R(sr(s,s+l,-.01,.27))}/>`;
+ pcs.innerHTML=P.map((p,i)=>{const f=p.t?TC:K[p.kind].col,has=(a,b)=>p.cells.some(q=>q[0]===a&&q[1]===b);let g='';
+  p.cells.forEach(([a,b],j)=>{g+=`<rect x="${b+.06}" y="${a+.06}" width=".88" height=".88" rx=".12"/>`;
+   if(has(a,b+1))g+=`<rect x="${b+.5}" y="${a+.06}" width="1" height=".88"/>`;if(has(a+1,b))g+=`<rect x="${b+.06}" y="${a+.5}" width=".88" height="1"/>`;
+   if(p.t&&j===0)g+=`<circle cx="${b+.5}" cy="${a+.5}" r=".16" fill="#1a1405"/>`});
+  return`<g class="pc" data-i="${i}" fill="${f}">${g}</g>`}).join('');
+ update();ghost()}
+function update(){[...pcs.children].forEach((g,i)=>g.style.transform=`translate(${P[i].c}px,${P[i].r}px)`)}
+function ghost(){const g=$('gh');g.innerHTML='';if(mode!=='edit'||!hov||tool()==='erase')return;
+ const cells=rotc(K[shape].c,rot),ig=tool()==='target'?P.findIndex(p=>p.t):-1,ok=fit(cells,hov[0],hov[1],ig);
+ g.innerHTML=cells.map(([a,b])=>`<rect x="${hov[1]+b+.06}" y="${hov[0]+a+.06}" width=".88" height=".88" rx=".12" fill="${ok?(tool()==='target'?TC:K[shape].col):'#d9534f'}" opacity=".5"/>`).join('')}
+const tool=()=>document.querySelector('input[name=tool]:checked').value;
+const occ=(i,r,c)=>P.some((q,j)=>j!==i&&q.cells.some(([x,y])=>q.r+x===r&&q.c+y===c));
+const fit=(cells,r,c,ig=-1)=>cells.every(([a,b])=>inside(r+a,c+b)&&!occ(ig,r+a,c+b));
+const can=(i,r,c)=>P[i].cells.every(([a,b])=>okCell(P[i].t,r+a,c+b)&&!occ(i,r+a,c+b));
+const won=()=>{const p=P.find(p=>p.t);return !!p&&p.cells.every(([a,b])=>!inside(p.r+a,p.c+b))};
+const say=h=>$('st').innerHTML=h;
+function cell(e){const q=sv.getBoundingClientRect(),v=vb();return[Math.floor((e.clientX-q.left)/q.width*v[2]+v[0]),Math.floor((e.clientY-q.top)/q.height*v[3]+v[1])]}
+function reset(){P.forEach(p=>{p.r=p.hr;p.c=p.hc});moves=0;update();say(mode==='play'?'Drag a tile to slide it.':'Click the tray to place the selected shape.')}
+function setMode(m){mode=m;$('mP').classList.toggle('on',m==='play');$('mE').classList.toggle('on',m==='edit');$('tools').style.display=$('shapes').style.display=m==='edit'?'':'none';reset();ghost()}
+sv.onpointerdown=e=>{const[c,r]=cell(e);
+ if(mode==='play'){const g=e.target.closest('.pc');if(!g||busy||won())return;const i=+g.dataset.i;drag={i,x:e.clientX,y:e.clientY,r:P[i].r,c:P[i].c};sv.setPointerCapture(e.pointerId);g.classList.add('drag');return}
+ if(tool()==='erase'){const i=P.findIndex(p=>p.cells.some(([a,b])=>p.r+a===r&&p.c+b===c));if(i>=0){P.splice(i,1);build()}return}
+ const t=tool()==='target',cells=rotc(K[shape].c,rot),j=t?P.findIndex(p=>p.t):-1;
+ if(fit(cells,r,c,j)){if(j>=0)P.splice(j,1);P.push({kind:shape,cells,t,hr:r,hc:c,r,c});build();opt=null}};
+sv.onpointermove=e=>{
+ if(drag){const p=P[drag.i],s=sv.getBoundingClientRect().width/vb()[2],dx=(e.clientX-drag.x)/s,dy=(e.clientY-drag.y)/s,hz=Math.abs(dx)>Math.abs(dy),k=Math.round(hz?dx:dy),d=Math.sign(k);let r=drag.r,c=drag.c;
+  for(let j=1;j<=Math.abs(k);j++){const nr=drag.r+(hz?0:d*j),nc=drag.c+(hz?d*j:0);if(can(drag.i,nr,nc)){r=nr;c=nc}else break}
+  p.r=r;p.c=c;update();return}
+ if(mode==='edit'){const[c,r]=cell(e);hov=[r,c];ghost()}};
+sv.onpointerleave=()=>{hov=null;ghost()};
+sv.onpointerup=sv.onpointercancel=()=>{if(!drag)return;pcs.children[drag.i].classList.remove('drag');const p=P[drag.i];
+ if(p.r!==drag.r||p.c!==drag.c)moves++;drag=null;
+ if(won())say(`<b>Solved in ${moves} moves.</b>${opt?` The shortest solution is ${opt}.`:''}`);else say(`Moves: ${moves}`)};
+
+function solve(P0,cap){
+ const n=P0.length,t=P0.findIndex(p=>p.t);if(t<0)return{err:'Place a gold tile first.'};
+ const cells=P0.map(p=>p.cells),sig=P0.map(p=>p.t?'*':JSON.stringify([...p.cells].sort())),g={};
+ sig.forEach((s,i)=>(g[s]=g[s]||[]).push(i));const G=Object.values(g),PW=cfg.W+2*M,PH=cfg.H+2*M;
+ const key=s=>G.map(a=>a.map(i=>(s[2*i]+8)*64+s[2*i+1]+8).sort((x,y)=>x-y).join()).join('|');
+ const S0=Int16Array.from(P0.flatMap(p=>[p.hr,p.hc])),idx=new Map([[key(S0),0]]),st=[S0],par=[-1],mv=[null],dep=[0],cnt=[1];let D=0,ways=0,path=null;
+ const done=s=>cells[t].every(([a,b])=>!inside(s[2*t]+a,s[2*t+1]+b));
+ if(done(S0))return{moves:0,path:[],states:1};
+ for(let h=0;h<st.length;h++){
+  if(D&&dep[h]>=D)break;if(st.length>cap)return{err:'Search limit reached before a solution was found.'};
+  const s=st[h],oc=new Int8Array(PW*PH).fill(-1);
+  for(let i=0;i<n;i++)for(const[a,b]of cells[i])oc[(s[2*i]+a+M)*PW+s[2*i+1]+b+M]=i;
+  for(let i=0;i<n;i++)for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]])for(let k=1;;k++){
+   const r=s[2*i]+dr*k,c=s[2*i+1]+dc*k;
+   if(!cells[i].every(([a,b])=>{const y=r+a,x=c+b;return okCell(i===t,y,x)&&(oc[(y+M)*PW+x+M]<0||oc[(y+M)*PW+x+M]===i)}))break;
+   const ns=s.slice();ns[2*i]=r;ns[2*i+1]=c;if(i===t&&done(ns)){if(!D){D=dep[h]+1;path=[{i,r,c}];for(let x=h;par[x]>=0;x=par[x])path.unshift(mv[x])}if(dep[h]+1===D)ways+=cnt[h];break}const kk=key(ns),j=idx.get(kk);if(j!==undefined){if(dep[j]===dep[h]+1)cnt[j]+=cnt[h];continue}
+   idx.set(kk,st.length);st.push(ns);par.push(h);mv.push({i,r,c});dep.push(dep[h]+1);cnt.push(cnt[h]);
+   }}
+ if(D)return{moves:D,ways,path,states:st.length};return{err:'No solution: this layout cannot be solved.'}}
+
+const rnd=a=>a[Math.random()*a.length|0];
+function gen(ms){
+ const use=[...document.querySelectorAll('.use:checked')].map(x=>x.value);if(!use.length){say('Tick at least one shape to generate with.');return}
+ readCfg();const t0=performance.now();let best=null,tries=0;
+ while(performance.now()-t0<ms*.4){tries++;const L=[],oc=new Set(),
+  put=(kind,t)=>{const cells=rotc(K[kind].c,Math.random()*4|0);for(let q=0;q<14;q++){const r=Math.random()*cfg.H|0,c=Math.random()*cfg.W|0;
+   if(cells.every(([a,b])=>inside(r+a,c+b)&&!oc.has((r+a)+','+(c+b)))){cells.forEach(([a,b])=>oc.add((r+a)+','+(c+b)));L.push({kind,cells,t,hr:r,hc:c,r,c});return true}}return false};
+  if(!put(rnd(use),true))continue;const gap=2+(Math.random()*2|0);let miss=0;
+  while(cfg.W*cfg.H-oc.size>gap&&miss<25)if(!put(rnd(use),false))miss++;
+  const res=solve(L,40000);if(res.moves&&(!best||sc(res)>sc(best.res)))best={L,res}}
+ if(!best){say('No solvable layout found. Try ticking more shapes, or generate again.');return}
+ best=climb(best,ms*.6);P=best.L;opt=best.res.moves;build();setMode('play');say(`Generated a puzzle with a shortest solution of <b>${opt} moves</b>, ${best.res.ways===1?'and it is the only one.':`with ${best.res.ways} different shortest solutions.`} (best of ${tries} random layouts, then refined). A move slides one tile any distance.`)}
+
+const sc=r=>r.moves-Math.log2(r.ways);
+function climb(b,ms){
+ const use=[...document.querySelectorAll('.use:checked')].map(x=>x.value);if(!use.length)return b;
+ const t0=performance.now(),cp=L=>L.map(p=>({...p})),fitL=(L,cells,r,c,ig)=>cells.every(([a,x])=>inside(r+a,c+x)&&!L.some((q,j)=>j!==ig&&q.cells.some(([u,v])=>q.hr+u===r+a&&q.hc+v===c+x))),
+  spot=(L,cells,ig)=>{for(let q=0;q<12;q++){const r=Math.random()*cfg.H|0,c=Math.random()*cfg.W|0;if(fitL(L,cells,r,c,ig))return[r,c]}};
+ let cur=b;
+ while(performance.now()-t0<ms){const L=cp(cur.L),k=Math.random()*L.length|0,p=L[k],u=Math.random();
+  if(u<.4){const s=spot(L,p.cells,k);if(s){p.hr=p.r=s[0];p.hc=p.c=s[1]}}
+  else if(u<.7){const kind=rnd(use),cells=rotc(K[kind].c,Math.random()*4|0);if(fitL(L,cells,p.hr,p.hc,k))L[k]={kind,cells,t:p.t,hr:p.hr,hc:p.hc,r:p.hr,c:p.hc}}
+  else if(u<.85){if(!p.t&&L.length>3)L.splice(k,1)}
+  else{const kind=rnd(use),cells=rotc(K[kind].c,Math.random()*4|0),s=spot(L,cells,-1);if(s)L.push({kind,cells,t:false,hr:s[0],hc:s[1],r:s[0],c:s[1]})}
+  const res=solve(L,40000);if(res.moves&&sc(res)>=sc(cur.res))cur={L,res}}
+ return cur}
+$('bG').onclick=()=>{say('Searching for a hard puzzle…');setTimeout(()=>gen(2600),30)};
+$('bC').onclick=()=>{const L=P.map(p=>({...p,r:p.hr,c:p.hc})),res=solve(L,300000);if(res.err)return say(res.err);say('Refining this layout…');
+ setTimeout(()=>{const b=climb({L,res},2500);P=b.L;opt=b.res.moves;build();setMode('play');say(`Refined: shortest solution is now <b>${opt} moves</b>, ${b.res.ways===1?'and it is the only one.':`with ${b.res.ways} different shortest solutions.`}`)},30)};
+$('bS').onclick=()=>{const r=solve(P,300000);if(r.err)return say(r.err);opt=r.moves;say(`Shortest solution: <b>${r.moves} moves</b>, ${r.ways===1?'and it is the only one.':`with ${r.ways.toLocaleString()} different shortest solutions.`} (${r.states.toLocaleString()} positions explored)`)};
+$('bH').onclick=async()=>{if(busy)return;const r=solve(P,300000);if(r.err)return say(r.err);opt=r.moves;setMode('play');busy=true;
+ for(let j=0;j<r.path.length;j++){await new Promise(z=>setTimeout(z,520));const m=r.path[j];P[m.i].r=m.r;P[m.i].c=m.c;update();say(`Solution: move ${j+1} of ${r.moves}`)}
+ busy=false;say(`<b>Solution shown: ${r.moves} moves.</b>`)};
+$('bR').onclick=()=>{if(!busy)reset()};
+$('mP').onclick=()=>setMode('play');$('mE').onclick=()=>setMode('edit');
+$('bRot').onclick=rotate;$('bClr').onclick=()=>{P=[];opt=null;build()};
+function rotate(){rot=(rot+1)%4;minis();ghost()}
+addEventListener('keydown',e=>{if(e.key==='r'&&mode==='edit'&&!/INPUT|SELECT/.test(e.target.tagName))rotate()});
+['iw','ih','isd','ist','iln'].forEach(id=>$(id).onchange=()=>{readCfg();P=P.filter(p=>p.cells.every(([a,b])=>inside(p.hr+a,p.hc+b)));P.forEach(p=>{p.r=p.hr;p.c=p.hc});opt=null;build()});
+function mini(k){return`<svg width="40" height="32" viewBox="-.1 -.1 3.2 3.2">${rotc(K[k].c,rot).map(([a,b])=>`<rect x="${b}" y="${a}" width=".92" height=".92" rx=".12" fill="${K[k].col}"/>`).join('')}</svg>`}
+function minis(){for(const k in K)$('m-'+k).innerHTML=mini(k)}
+$('shapes').insertAdjacentHTML('beforeend',Object.keys(K).map(k=>`<div class="shape"><input type="radio" name="shp" value="${k}" aria-label="Place ${K[k].n}" ${k===shape?'checked':''}><span id="m-${k}"></span><span>${K[k].n}</span><input type="checkbox" class="use" value="${k}" checked aria-label="Generate with ${K[k].n}"></div>`).join(''));
+document.querySelectorAll('input[name=shp]').forEach(r=>r.onchange=()=>{shape=r.value;ghost()});
+document.querySelectorAll('input[name=tool]').forEach(r=>r.onchange=ghost);
+minis();readCfg();build();setMode('play');say('Designing a first puzzle…');setTimeout(()=>gen(2000),50);
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
