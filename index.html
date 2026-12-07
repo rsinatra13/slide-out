@@ -30,7 +30,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .shape{display:grid;grid-template-columns:auto 44px 1fr auto;gap:8px;align-items:center}
 .shape small{color:var(--mute)}
 @media(prefers-reduced-motion:reduce){.pc{transition:none}}
-.shared aside{display:none}.sharedbar{display:none;gap:12px;align-items:center;margin-top:8px}.shared .sharedbar{display:flex;flex-wrap:wrap}.shared.done .sharedbar{display:none}
+.shared aside{display:none}
 #res{background:var(--panel);border:1px solid var(--brass);border-radius:10px;padding:14px;margin-top:12px}#res h2{margin:0 0 6px}#res p{margin:.2rem 0 .6rem}
 </style><link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -43,8 +43,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <body>
 <header><h1>Slide-out puzzle designer</h1><p>Slide the tiles until the gold tile leaves through the opening.</p></header>
 <div class="wrap">
-<section class="board"><svg id="sv" role="img" aria-label="Puzzle tray"><g id="bg"></g><g id="pcs"></g><g id="gh" pointer-events="none"></g></svg><p id="st" aria-live="polite"></p>
-<div class="sharedbar"><button id="bAgain0">Start over</button></div><div id="res" hidden></div></section>
+<section class="board"><svg id="sv" role="img" aria-label="Puzzle tray"><g id="bg"></g><g id="pcs"></g><g id="gh" pointer-events="none"></g></svg><p id="st" aria-live="polite"></p><div id="res" hidden></div></section>
 <aside>
 <div class="row"><button id="mP" class="on">Play</button><button id="mE">Edit</button><button id="bR">Reset</button></div>
 <div class="row"><button id="bG">Generate puzzle</button><button id="bC">Make harder</button><button id="bS">Solve</button><button id="bH">Show solution</button><button id="bSh">Share</button></div>
@@ -60,7 +59,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="row"><button id="bRot">Rotate (R)</button><button id="bClr">Clear tray</button></div>
 </fieldset>
 <fieldset id="shapes"><legend>Shapes <small style="font-weight:400;color:var(--mute)">(pick one to place; tick to include when generating)</small></legend></fieldset>
-<p style="margin:0;color:var(--mute);font-size:.8rem">Version 14</p></aside></div>
+<p style="margin:0;color:var(--mute);font-size:.8rem">Version 16</p></aside></div>
 <script>
 const K={sq:{n:'Square',c:[[0,0]],col:'#6c8ea4'},dom:{n:'Domino',c:[[0,0],[0,1]],col:'#8a7fb0'},big:{n:'Block 2×2',c:[[0,0],[0,1],[1,0],[1,1]],col:'#4f9a86'},bar:{n:'Bar 1×3',c:[[0,0],[0,1],[0,2]],col:'#b0728a'},L:{n:'L shape',c:[[0,0],[1,0],[2,0],[2,1]],col:'#c9824f'},T:{n:'T shape',c:[[0,0],[0,1],[0,2],[1,1]],col:'#7fa05b'}};
 const TC='#f0b429',M=4,$=id=>document.getElementById(id);
@@ -123,6 +122,7 @@ sv.onpointermove=e=>{
 sv.onpointerleave=()=>{hov=null;ghost()};
 sv.onpointerup=sv.onpointercancel=()=>{if(!drag)return;pcs.children[drag.i].classList.remove('drag');if(drag.edit){drag=null;opt=null;say('Tile moved. Tap an empty cell to place the selected shape.');return}const p=P[drag.i];
  if(p.r!==drag.r||p.c!==drag.c){moves++;if(!p.t&&p.cells.every(([a,b])=>!inside(p.r+a,p.c+b)))p.gone=true}drag=null;update();
+ if(shared&&!won()&&moves>0)saveProgress(false);
  if(won()&&shared)showResult();if(won())say(`<b>Solved in ${moves} moves.</b>${opt?` The shortest solution is ${opt}.`:''}`);else say(`Moves: ${moves}`)};
 
 function solve(P0,cap){
@@ -229,6 +229,7 @@ let shared=false,shortest=null,locked=false;
 const sk=()=>'slideout:'+new URLSearchParams(location.search).get('p');
 const lsGet=()=>{try{const v=JSON.parse(localStorage.getItem(sk()));return v&&v.moves>0&&v.moves<100000?v:null}catch(e){return null}};
 const lsSet=v=>{try{localStorage.setItem(sk(),JSON.stringify(v))}catch(e){}};
+const saveProgress=done=>lsSet({moves,done:!!done,s:P.map(p=>[p.r,p.c,p.gone?1:0])});
 const KI=Object.keys(K),J2=c=>c.map(x=>x.join()).sort().join(';');
 function enc(){return[cfg.W,cfg.H,cfg.side[0],cfg.start,cfg.len,...P.map(p=>{let k=0;while(k<3&&J2(rotc(K[p.kind].c,k))!==J2(p.cells))k++;return''+KI.indexOf(p.kind)+k+(p.t?1:0)+p.hr+p.hc})].join('.')}
 function dec(s){try{const a=s.split('.');if(a.length<6||a.length>60)return null;const W=+a[0],H=+a[1],sd={b:'bottom',t:'top',l:'left',r:'right'}[a[2]],st=+a[3],ln=+a[4];
@@ -238,11 +239,10 @@ function dec(s){try{const a=s.split('.');if(a.length<6||a.length>60)return null;
   for(const[y,z]of cells){const yy=r+y,zz=c+z;if(yy>=H||zz>=W||oc.has(yy+','+zz))return null;oc.add(yy+','+zz)}
   if(t)nt++;L.push({kind,cells,t,hr:r,hc:c,r,c})}
  if(nt!==1)return null;cfg.W=W;cfg.H=H;cfg.side=sd;cfg.start=st;cfg.len=ln;return L}catch(e){return null}}
-function showResult(again){const el=$('res');document.body.classList.add('done');locked=true;if(!again)lsSet({moves});let m=shortest;if(!m){const r=solveX(P,300000);m=r.moves||0}
+function showResult(again){const el=$('res');document.body.classList.add('done');locked=true;if(!again)saveProgress(true);let m=shortest;if(!m){const r=solveX(P,300000);m=r.moves||0}
  el.hidden=false;el.innerHTML=`<h2>Solved!</h2>${again?'<p style="color:var(--mute)">You already solved this puzzle on this device. Your first score is saved.</p>':''}<p>Your score: <b>${moves} move${moves===1?'':'s'}</b></p>${m?`<p>Shortest possible: <b>${m} move${m===1?'':'s'}</b>${moves<=m?'. You matched it, nice work!':''}</p>`:''}<div class="row"><button id="bCopy">Copy result</button></div>`;
   $('bCopy').onclick=async()=>{const t=`I solved this sliding puzzle in ${moves} moves${m?` (shortest possible: ${m})`:''}. Try it: ${location.href}`;try{await navigator.clipboard.writeText(t);$('bCopy').textContent='Copied!'}catch(e){$('bCopy').textContent='Copy not available'}};
  el.scrollIntoView({block:'nearest'})}
-$('bAgain0').onclick=()=>reset();
 $('bSh').onclick=async()=>{if(!P.some(p=>p.t))return say('Place a gold tile first.');const r=solveX(P,300000);if(r.err)return say('This puzzle cannot be solved, so it cannot be shared yet. '+r.err);
  const base=location.origin&&location.origin!=='null'?location.origin+location.pathname:location.href.split('?')[0].split('#')[0],u=base+'?p='+enc()+'&m='+r.moves;
  const info=`Share link ready. The shortest solution is <b>${r.moves} moves</b>.<br><input id="lnk" readonly value="${u.replace(/&/g,'&amp;')}" style="width:100%;margin-top:6px" onfocus="this.select()">`;say(info);
@@ -269,7 +269,10 @@ minis();
  if(L){shared=true;document.body.classList.add('shared');P=L;const m=parseInt(q.get('m'),10);shortest=m>0&&m<1000?m:null;opt=shortest;
   document.querySelector('h1').textContent='Slide-out puzzle';document.querySelector('header p').textContent='A friend shared this puzzle with you. Slide the tiles until the gold tile leaves through the opening.';
   build();setMode('play');say('Drag a tile to slide it. Any tile that fits through the opening can be slid out and removed.');
-  const sv0=lsGet();if(sv0){moves=sv0.moves;showResult(true);say('This puzzle is already solved on this device.')}}
+  const sv0=lsGet(),okS=sv0&&(sv0.s===undefined||(Array.isArray(sv0.s)&&sv0.s.length===P.length&&sv0.s.every(a=>Array.isArray(a)&&a.length===3&&Number.isInteger(a[0])&&Number.isInteger(a[1])&&Math.abs(a[0])<20&&Math.abs(a[1])<20)));
+  if(sv0&&okS){if(sv0.s)P.forEach((p,i)=>{p.r=sv0.s[i][0];p.c=sv0.s[i][1];p.gone=!!sv0.s[i][2]});update();moves=sv0.moves;
+   if(sv0.done||sv0.s===undefined||won()){showResult(true);say('This puzzle is already solved on this device.')}
+   else say(`Welcome back. Your progress is saved. Moves so far: <b>${moves}</b>.`)}}
  else{readCfg();build();setMode('play');say(pd?'That link did not look right, so here is a new puzzle. Designing…':'Designing a first puzzle…');setTimeout(()=>gen(3000),50)}}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
