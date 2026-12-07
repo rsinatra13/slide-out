@@ -79,7 +79,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="row"><button id="bRot">Rotate (R)</button><button id="bClr">Clear tray</button></div>
 </fieldset>
 <fieldset id="shapes"><legend>Shapes <small style="font-weight:400;color:var(--mute)">(pick one to place; tick to include when generating)</small></legend></fieldset>
-<p style="margin:0;color:var(--mute);font-size:.8rem">Version 20</p></aside></div>
+<p style="margin:0;color:var(--mute);font-size:.8rem">Version 21</p></aside></div>
 <script>
 const K={sq:{n:'Square',c:[[0,0]],col:'#00f0ff'},dom:{n:'Domino',c:[[0,0],[0,1]],col:'#ff2bd6'},big:{n:'Block 2×2',c:[[0,0],[0,1],[1,0],[1,1]],col:'#39ff14'},bar:{n:'Bar 1×3',c:[[0,0],[0,1],[0,2]],col:'#a24bff'},L:{n:'L shape',c:[[0,0],[1,0],[2,0],[2,1]],col:'#ff4d2e'},T:{n:'T shape',c:[[0,0],[0,1],[0,2],[1,1]],col:'#00ffa3'},L3:{n:'Small L (3 cells)',c:[[0,0],[1,0],[1,1]],col:'#2f80ff'}};
 const TC='#f0b429',M=4,$=id=>document.getElementById(id);
@@ -260,9 +260,13 @@ function dec(s){try{const a=s.split('.');if(a.length<6||a.length>60)return null;
   for(const[y,z]of cells){const yy=r+y,zz=c+z;if(yy>=H||zz>=W||oc.has(yy+','+zz))return null;oc.add(yy+','+zz)}
   if(t)nt++;L.push({kind,cells,t,hr:r,hc:c,r,c})}
  if(nt!==1)return null;cfg.W=W;cfg.H=H;cfg.side=sd;cfg.start=st;cfg.len=ln;return L}catch(e){return null}}
+const shareText=(mv,m)=>{const eff=m?Math.min(1,m/mv):0,perfect=!!m&&mv<=m,full=perfect?8:Math.min(7,Math.round(eff*8)),pct=perfect?100:Math.min(99,Math.floor(eff*100)),
+ lines=['Slide Out Puzzle! 🟨',`I freed the gold tile in ${mv} move${mv===1?'':'s'}.`];
+ if(m){lines.push(perfect?"🏆 That's the shortest possible!":`Shortest possible: ${m}`);lines.push('🟩'.repeat(full)+'⬛'.repeat(8-full)+` ${pct}%`)}
+ return lines.join('\n')};
 function showResult(again){const el=$('res');document.body.classList.add('done');locked=true;if(!again)saveProgress(true);let m=shortest;if(!m){const r=solveX(P,300000);m=r.moves||0}
- el.hidden=false;el.innerHTML=`<h2>Solved!</h2>${again?'<p style="color:var(--mute)">You already solved this puzzle on this device. Your first score is saved.</p>':''}<p>Your score: <b>${moves} move${moves===1?'':'s'}</b></p>${m?`<p>Shortest possible: <b>${m} move${m===1?'':'s'}</b>${moves<=m?'. You matched it, nice work!':''}</p>`:''}<div class="row"><button id="bCopy">Copy result</button></div>`;
-  $('bCopy').onclick=async()=>{const t=`I solved this sliding puzzle in ${moves} moves${m?` (shortest possible: ${m})`:''}. Try it: ${location.href}`;try{await navigator.clipboard.writeText(t);$('bCopy').textContent='Copied!'}catch(e){$('bCopy').textContent='Copy not available'}};
+ el.hidden=false;el.innerHTML=`<h2>Solved!</h2>${again?'<p style="color:var(--mute)">You already solved this puzzle on this device. Your first score is saved.</p>':''}<p>Your score: <b>${moves} move${moves===1?'':'s'}</b></p>${m?`<p>Shortest possible: <b>${m} move${m===1?'':'s'}</b>${moves<=m?'. You matched it, nice work!':''}</p>`:''}<div class="row"><button id="bCopy">Copy result</button></div><pre style="margin:10px 0 0;white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;user-select:text;-webkit-user-select:text">${shareText(moves,m)}</pre>`;
+  $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText(moves,m));$('bCopy').textContent='Copied!'}catch(e){$('bCopy').textContent='Press and hold the text below to copy it'}};
  el.scrollIntoView({block:'nearest'})}
 $('bSh').onclick=async()=>{if(!P.some(p=>p.t))return say('Place a gold tile first.');const r=solveX(P,300000);if(r.err)return say('This puzzle cannot be solved, so it cannot be shared yet. '+r.err);
  const base=location.origin&&location.origin!=='null'?location.origin+location.pathname:location.href.split('?')[0].split('#')[0],u=base+'?p='+enc()+'&m='+r.moves;
