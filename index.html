@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<header><h1>Slide-Out puzzle designer</h1><p>Slide the tiles until the gold tile leaves through the opening.</p></header>
+<header><h1>Slide-Out Puzzle designer</h1><p>Slide the tiles until the gold tile leaves through the opening.</p></header>
 <div class="wrap">
 <section class="board"><svg id="sv" role="img" aria-label="Puzzle tray"><g id="bg"></g><g id="pcs"></g><g id="gh" pointer-events="none"></g><g id="hl" pointer-events="none"></g></svg><p id="st" aria-live="polite"></p>
 <div id="stepper" hidden>
@@ -79,7 +79,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="row"><button id="bRot">Rotate (R)</button><button id="bClr">Clear tray</button></div>
 </fieldset>
 <fieldset id="shapes"><legend>Shapes <small style="font-weight:400;color:var(--mute)">(pick one to place; tick to include when generating)</small></legend></fieldset>
-<p style="margin:0;color:var(--mute);font-size:.8rem">Version 24</p></aside></div>
+<p style="margin:0;color:var(--mute);font-size:.8rem">Version 25</p></aside></div>
 <script>
 const K={sq:{n:'Square',c:[[0,0]],col:'#00f0ff'},dom:{n:'Domino',c:[[0,0],[0,1]],col:'#ff2bd6'},big:{n:'Block 2×2',c:[[0,0],[0,1],[1,0],[1,1]],col:'#39ff14'},bar:{n:'Bar 1×3',c:[[0,0],[0,1],[0,2]],col:'#a24bff'},L:{n:'L shape',c:[[0,0],[1,0],[2,0],[2,1]],col:'#ff4d2e'},T:{n:'T shape',c:[[0,0],[0,1],[0,2],[1,1]],col:'#00ffa3'},L3:{n:'Small L (3 cells)',c:[[0,0],[1,0],[1,1]],col:'#2f80ff'}};
 const TC='#f0b429',M=4,$=id=>document.getElementById(id);
@@ -271,7 +271,7 @@ function showResult(again){const el=$('res');document.body.classList.add('done')
 $('bSh').onclick=async()=>{if(!P.some(p=>p.t))return say('Place a gold tile first.');const r=solveX(P,300000);if(r.err)return say('This puzzle cannot be solved, so it cannot be shared yet. '+r.err);
  const base=location.origin&&location.origin!=='null'?location.origin+location.pathname:location.href.split('?')[0].split('#')[0],u=base+'?p='+enc()+'&m='+r.moves;
  const info=`Share link ready. The shortest solution is <b>${r.moves} moves</b>.<br><input id="lnk" readonly value="${u.replace(/&/g,'&amp;')}" style="width:100%;margin-top:6px" onfocus="this.select()">`;say(info);
- let how='manual';try{if(navigator.share){await navigator.share({title:'Slide-Out puzzle',text:'Try this sliding puzzle!',url:u});how='shared'}}catch(e){how=e&&e.name==='AbortError'?'cancel':'manual'}
+ let how='manual';try{if(navigator.share){await navigator.share({title:'Slide-Out Puzzle',text:'Try this sliding puzzle!',url:u});how='shared'}}catch(e){how=e&&e.name==='AbortError'?'cancel':'manual'}
  if(how==='manual'){try{await navigator.clipboard.writeText(u);how='copied'}catch(e){}}
  say(info+(how==='copied'?'<br>Link copied to your clipboard.':how==='manual'?'<br>Tap the box and copy the link.':''))};
 $('bS').onclick=()=>{const r=solveX(P,300000);if(r.err)return say(r.err);opt=r.moves;const sl=solve(P,300000);say(`Shortest solution: <b>${r.moves} moves</b>, ${r.ways===1?'and it is the only one.':`with ${r.ways.toLocaleString()} different shortest solutions.`} (${r.states.toLocaleString()} positions explored) ${sl.err?'':sl.moves>r.moves?`Pulling tiles out through the opening saves moves here: sliding alone needs ${sl.moves}.`:'Removing tiles does not shorten it.'}`)};
@@ -325,8 +325,8 @@ document.querySelectorAll('input[name=tool]').forEach(r=>r.onchange=ghost);
 minis();
 {const q=new URLSearchParams(location.search),pd=q.get('p'),L=pd&&dec(pd);
  if(L){shared=true;document.body.classList.add('shared');P=L;const m=parseInt(q.get('m'),10);shortest=m>0&&m<1000?m:null;opt=shortest;
-  document.querySelector('h1').textContent='Slide-Out puzzle';document.querySelector('header p').textContent='A friend shared this puzzle with you. Slide the tiles until the gold tile leaves through the opening. Any other tile that fits through the opening can be slid out and removed too. Good luck!';
-  build();setMode('play');say('Drag a tile to slide it. Any tile that fits through the opening can be slid out and removed.');
+  document.querySelector('h1').textContent='Slide-Out Puzzle';document.querySelector('header p').textContent='A friend shared this puzzle with you. Slide the tiles until the gold tile leaves through the opening. Any other tile that fits through the opening can be slid out and removed too. Good luck!';
+  build();setMode('play');say('');
   const sv0=lsGet(),okS=sv0&&(sv0.s===undefined||(Array.isArray(sv0.s)&&sv0.s.length===P.length&&sv0.s.every(a=>Array.isArray(a)&&a.length===3&&Number.isInteger(a[0])&&Number.isInteger(a[1])&&Math.abs(a[0])<20&&Math.abs(a[1])<20)));
   if(sv0&&okS){if(sv0.s)P.forEach((p,i)=>{p.r=sv0.s[i][0];p.c=sv0.s[i][1];p.gone=!!sv0.s[i][2]});update();moves=sv0.moves;
    if(sv0.done||sv0.s===undefined||won()){showResult(true);say('This puzzle is already solved on this device.')}
