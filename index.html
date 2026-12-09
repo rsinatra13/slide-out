@@ -55,7 +55,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
-<header><h1>Slide-Out Puzzle designer</h1><p>Slide the tiles until the gold tile leaves through the opening.</p></header>
+<header><h1>Slide-Out Puzzle Designer</h1><p>Slide the tiles until the gold tile leaves through the opening.</p></header>
 <div class="wrap">
 <section class="board"><svg id="sv" role="img" aria-label="Puzzle tray"><g id="bg"></g><g id="pcs"></g><g id="gh" pointer-events="none"></g><g id="hl" pointer-events="none"></g></svg><p id="st" aria-live="polite"></p>
 <div id="stepper" hidden>
@@ -79,7 +79,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="row"><button id="bRot">Rotate (R)</button><button id="bClr">Clear tray</button></div>
 </fieldset>
 <fieldset id="shapes"><legend>Shapes <small style="font-weight:400;color:var(--mute)">(pick one to place; tick to include when generating)</small></legend></fieldset>
-<p style="margin:0;color:var(--mute);font-size:.8rem">Version 25</p></aside></div>
+<p style="margin:0;color:var(--mute);font-size:.8rem">Version 26</p></aside></div>
 <script>
 const K={sq:{n:'Square',c:[[0,0]],col:'#00f0ff'},dom:{n:'Domino',c:[[0,0],[0,1]],col:'#ff2bd6'},big:{n:'Block 2×2',c:[[0,0],[0,1],[1,0],[1,1]],col:'#39ff14'},bar:{n:'Bar 1×3',c:[[0,0],[0,1],[0,2]],col:'#a24bff'},L:{n:'L shape',c:[[0,0],[1,0],[2,0],[2,1]],col:'#ff4d2e'},T:{n:'T shape',c:[[0,0],[0,1],[0,2],[1,1]],col:'#00ffa3'},L3:{n:'Small L (3 cells)',c:[[0,0],[1,0],[1,1]],col:'#2f80ff'}};
 const TC='#f0b429',M=4,$=id=>document.getElementById(id);
