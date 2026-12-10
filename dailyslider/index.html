@@ -1,0 +1,344 @@
+<!doctype html>
+<html data-daily="1" lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Slide Out Puzzle! Free the gold tile!</title>
+<meta name="description" content="Slide the tiles around the tray and get the gold tile out through the opening. How few moves can you do it in?">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Slide Out Puzzle">
+<meta property="og:title" content="Slide Out Puzzle! Free the gold tile!">
+<meta property="og:description" content="Slide the tiles around the tray and get the gold tile out through the opening. How few moves can you do it in?">
+<meta property="og:image" content="https://rsinatra13.github.io/slide-out/preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A tray of neon sliding tiles with a gold tile sliding out through the opening. Slide Out Puzzle! Free the gold tile!">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://rsinatra13.github.io/slide-out/preview.png">
+<meta name="twitter:title" content="Slide Out Puzzle! Free the gold tile!">
+<meta name="twitter:description" content="Slide the tiles around the tray and get the gold tile out through the opening. How few moves can you do it in?">
+<style>
+:root{--bg:#1c1c1e;--panel:#262628;--ink:#f1f1f3;--mute:#a3a3aa;--line:#3d3d42;--tray:#2b2b2e;--cell:#38383d;--corr:#232325;--brass:#f0b429;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif}
+header{max-width:980px;margin:0 auto;padding:22px 20px 0}
+h1{margin:0;font-size:1.9rem;font-weight:800;letter-spacing:-.02em}
+header p{margin:.2rem 0 0;color:var(--mute)}
+.wrap{display:flex;flex-wrap:wrap;gap:24px;max-width:980px;margin:0 auto;padding:18px 20px 32px}
+.board{flex:1 1 380px;max-width:560px}
+aside{flex:1 1 280px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:14px;align-content:start}
+#sv{width:100%;height:auto;display:block;touch-action:none;user-select:none}
+.tray{fill:var(--tray)}.cl{fill:var(--cell)}.co{fill:var(--corr);stroke:var(--brass);stroke-width:.04;stroke-dasharray:.12 .12}
+.pc{transition:transform .16s ease,opacity .3s ease;cursor:grab}.pc.drag{transition:none;cursor:grabbing}
+#st{min-height:2.9em;margin:.6rem 0 0;color:var(--mute)}#st b{color:var(--ink)}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+legend{font-weight:600;padding:0;margin-bottom:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+label{display:flex;gap:6px;align-items:center}
+input[type=number],select{width:4.2rem;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+select{width:auto}
+button{font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--brass)}button.on{background:var(--brass);border-color:var(--brass);color:#1a1405}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.shape{display:grid;grid-template-columns:auto 44px 1fr auto;gap:8px;align-items:center}
+.shape small{color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.pc{transition:none}}
+.shared aside{display:none}
+#res{background:var(--panel);border:1px solid var(--brass);border-radius:10px;padding:14px;margin-top:12px}#res h2{margin:0 0 6px}#res p{margin:.2rem 0 .6rem}
+#stepper{margin-top:10px;display:grid;gap:10px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px}#stepper[hidden]{display:none}#stepper input[type=range]{width:100%;accent-color:var(--brass)}
+.hl-bg{fill:none;stroke:#000;stroke-width:.15;stroke-linejoin:round;stroke-linecap:round}.hl-new{fill:none;stroke:#fff;stroke-width:.07;stroke-linejoin:round;stroke-linecap:round}.hl-old{fill:none;stroke:#fff;stroke-width:.05;stroke-dasharray:.12 .1;opacity:.8}
+</style>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#1c1c1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Slide-Out">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+<header><h1>Slide-Out Puzzle Designer</h1><p>Slide the tiles until the gold tile leaves through the opening.</p></header>
+<div class="wrap">
+<section class="board"><svg id="sv" role="img" aria-label="Puzzle tray"><g id="bg"></g><g id="pcs"></g><g id="gh" pointer-events="none"></g><g id="hl" pointer-events="none"></g></svg><p id="st" aria-live="polite"></p>
+<div id="stepper" hidden>
+ <div class="row"><b id="stepLbl">Step 0 of 0</b></div>
+ <input type="range" id="stepRange" min="0" max="0" value="0" aria-label="Solution step">
+ <div class="row"><button id="stFirst">Start</button><button id="stPrev">Back</button><button id="stNext">Next</button><button id="stLast">End</button></div>
+ <div class="row"><button id="stPlay">Play</button><label>Speed <select id="stSpd"><option value="2200">Slow</option><option value="1300" selected>Medium</option><option value="700">Fast</option></select></label><button id="stClose">Close</button></div>
+</div><div id="res" hidden></div></section>
+<aside>
+<div class="row"><button id="mP" class="on">Play</button><button id="mE">Edit</button><button id="bR">Reset</button></div>
+<div class="row"><button id="bG">Generate puzzle</button><button id="bC">Make harder</button><button id="bS">Solve</button><button id="bH">Show solution</button><button id="bSh">Share</button><button id="bDay">Daily file</button></div>
+<div class="row"><label>Gold tile shape <select id="gold"><option value="any">Any ticked shape</option><option value="sq" selected>Square</option><option value="dom">Domino</option><option value="big">Block 2×2</option><option value="bar">Bar 1×3</option><option value="L">L shape</option><option value="T">T shape</option><option value="L3">Small L (3 cells)</option></select></label></div>
+<div class="row"><label>Max empty cells <input type="number" id="imax" value="3" min="0" max="12"></label><label>Minimum moves <input type="number" id="imin" value="12" min="1" max="200"></label></div>
+<fieldset><legend>Tray</legend>
+<div class="row"><label>Width <input type="number" id="iw" value="5" min="3" max="7"></label><label>Height <input type="number" id="ih" value="5" min="3" max="7"></label></div>
+<div class="row"><label>Opening on <select id="isd"><option>bottom</option><option>top</option><option>left</option><option>right</option></select></label></div>
+<div class="row"><label>starts at <input type="number" id="ist" value="1" min="0" max="6"></label><label>size <input type="number" id="iln" value="1" min="1" max="4"></label></div>
+</fieldset>
+<fieldset id="tools"><legend>Edit tools</legend>
+<div class="row"><label><input type="radio" name="tool" value="place" checked> Place tile</label><label><input type="radio" name="tool" value="target"> Place gold tile</label><label><input type="radio" name="tool" value="move"> Move tile</label><label><input type="radio" name="tool" value="erase"> Erase</label></div>
+<div class="row"><button id="bRot">Rotate (R)</button><button id="bClr">Clear tray</button></div>
+</fieldset>
+<fieldset id="shapes"><legend>Shapes <small style="font-weight:400;color:var(--mute)">(pick one to place; tick to include when generating)</small></legend></fieldset>
+<p style="margin:0;color:var(--mute);font-size:.8rem">Version 27</p></aside></div>
+<script>
+const K={sq:{n:'Square',c:[[0,0]],col:'#00f0ff'},dom:{n:'Domino',c:[[0,0],[0,1]],col:'#ff2bd6'},big:{n:'Block 2×2',c:[[0,0],[0,1],[1,0],[1,1]],col:'#39ff14'},bar:{n:'Bar 1×3',c:[[0,0],[0,1],[0,2]],col:'#a24bff'},L:{n:'L shape',c:[[0,0],[1,0],[2,0],[2,1]],col:'#ff4d2e'},T:{n:'T shape',c:[[0,0],[0,1],[0,2],[1,1]],col:'#00ffa3'},L3:{n:'Small L (3 cells)',c:[[0,0],[1,0],[1,1]],col:'#2f80ff'}};
+const TC='#f0b429',M=4,$=id=>document.getElementById(id);
+const norm=c=>{const a=Math.min(...c.map(x=>x[0])),b=Math.min(...c.map(x=>x[1]));return c.map(x=>[x[0]-a,x[1]-b])};
+const rotc=(c,k)=>{for(let i=0;i<k;i++)c=norm(c.map(([r,q])=>[q,-r]));return c};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,isNaN(v)?a:v));
+const cfg={W:5,H:5,side:'bottom',start:1,len:1};
+let P=[],mode='play',rot=0,shape='L',moves=0,opt=null,drag=null,hov=null,busy=false;
+const sv=$('sv'),pcs=$('pcs');
+const inside=(r,c)=>r>=0&&r<cfg.H&&c>=0&&c<cfg.W;
+function corr(r,c){const{W,H,side,start:e,len}=cfg,f=e+len;
+ if(side==='bottom')return r>=H&&r<H+M&&c>=e&&c<f;if(side==='top')return r<0&&r>=-M&&c>=e&&c<f;
+ if(side==='left')return c<0&&c>=-M&&r>=e&&r<f;return c>=W&&c<W+M&&r>=e&&r<f}
+const okCell=(t,r,c)=>inside(r,c)||(t&&corr(r,c));
+function vb(){const{W,H,side}=cfg,m=4.3;let x=-.5,y=-.5,w=W+1,h=H+1;
+ if(side==='bottom')h+=m;if(side==='top'){y-=m;h+=m}if(side==='left'){x-=m;w+=m}if(side==='right')w+=m;return[x,y,w,h]}
+function sr(a0,a1,d0,d1){const{W,H,side}=cfg;
+ if(side==='bottom')return[a0,H+d0,a1-a0,d1-d0];if(side==='top')return[a0,-d1,a1-a0,d1-d0];
+ if(side==='left')return[-d1,a0,d1-d0,a1-a0];return[W+d0,a0,d1-d0,a1-a0]}
+const R=a=>`x="${a[0]}" y="${a[1]}" width="${a[2]}" height="${a[3]}"`;
+function readCfg(){cfg.W=clamp(+$('iw').value,3,7);cfg.H=clamp(+$('ih').value,3,7);cfg.side=$('isd').value;
+ const lim=cfg.side==='top'||cfg.side==='bottom'?cfg.W:cfg.H;cfg.len=clamp(+$('iln').value,1,Math.min(4,lim));cfg.start=clamp(+$('ist').value,0,lim-cfg.len);
+ $('iw').value=cfg.W;$('ih').value=cfg.H;$('iln').value=cfg.len;$('ist').value=cfg.start;$('ist').max=lim-cfg.len}
+function build(){
+ sv.setAttribute('viewBox',vb().join(' '));const{W,H,start:s,len:l}=cfg;
+ let o=`<rect class="co" ${R(sr(s,s+l,.25,M))}/><rect class="tray" x="-.25" y="-.25" width="${W+.5}" height="${H+.5}" rx=".3"/>`;
+ for(let r=0;r<H;r++)for(let c=0;c<W;c++)o+=`<rect class="cl" x="${c+.03}" y="${r+.03}" width=".94" height=".94" rx=".08"/>`;
+ $('bg').innerHTML=o+`<rect class="cl" ${R(sr(s,s+l,-.01,.27))}/>`;
+ pcs.innerHTML=P.map((p,i)=>{const f=p.t?TC:K[p.kind].col,has=(a,b)=>p.cells.some(q=>q[0]===a&&q[1]===b);let g='';
+  p.cells.forEach(([a,b],j)=>{g+=`<rect x="${b+.06}" y="${a+.06}" width=".88" height=".88" rx=".12"/>`;
+   if(has(a,b+1))g+=`<rect x="${b+.5}" y="${a+.06}" width="1" height=".88"/>`;if(has(a+1,b))g+=`<rect x="${b+.06}" y="${a+.5}" width=".88" height="1"/>`;
+   if(has(a,b+1)&&has(a+1,b)&&has(a+1,b+1))g+=`<rect x="${b+.9}" y="${a+.9}" width=".2" height=".2"/>`;
+   if(p.t&&j===0)g+=`<circle cx="${b+.5}" cy="${a+.5}" r=".16" fill="#1a1405"/>`});
+  return`<g class="pc" data-i="${i}" fill="${f}">${g}</g>`}).join('');
+ update();ghost()}
+function update(){[...pcs.children].forEach((g,i)=>{g.style.transform=`translate(${P[i].c}px,${P[i].r}px)`;g.style.opacity=P[i].gone?'0':'1';g.style.pointerEvents=P[i].gone?'none':''})}
+function ghost(){const g=$('gh');g.innerHTML='';if(mode!=='edit'||!hov||tool()==='erase'||tool()==='move')return;
+ const cells=rotc(K[shape].c,rot),ig=tool()==='target'?P.findIndex(p=>p.t):-1,ok=fit(cells,hov[0],hov[1],ig);
+ g.innerHTML=cells.map(([a,b])=>`<rect x="${hov[1]+b+.06}" y="${hov[0]+a+.06}" width=".88" height=".88" rx=".12" fill="${ok?(tool()==='target'?TC:K[shape].col):'#d9534f'}" opacity=".5"/>`).join('')}
+const tool=()=>document.querySelector('input[name=tool]:checked').value;
+const occ=(i,r,c)=>P.some((q,j)=>j!==i&&!q.gone&&q.cells.some(([x,y])=>q.r+x===r&&q.c+y===c));
+const fit=(cells,r,c,ig=-1)=>cells.every(([a,b])=>inside(r+a,c+b)&&!occ(ig,r+a,c+b));
+const can=(i,r,c)=>P[i].cells.every(([a,b])=>okCell(true,r+a,c+b)&&!occ(i,r+a,c+b));
+const won=()=>{const p=P.find(p=>p.t);return !!p&&p.cells.every(([a,b])=>!inside(p.r+a,p.c+b))};
+const say=h=>$('st').innerHTML=h;
+function cell(e){const q=sv.getBoundingClientRect(),v=vb();return[Math.floor((e.clientX-q.left)/q.width*v[2]+v[0]),Math.floor((e.clientY-q.top)/q.height*v[3]+v[1])]}
+function reset(){P.forEach(p=>{p.r=p.hr;p.c=p.hc;p.gone=false});moves=0;$('res').hidden=true;update();say(mode==='play'?'Drag a tile to slide it. Any tile that fits through the opening can be slid out and removed.':'Click the tray to place the selected shape.')}
+function setMode(m){if(typeof sol!=='undefined'&&sol)closeStepper(true);mode=m;$('mP').classList.toggle('on',m==='play');$('mE').classList.toggle('on',m==='edit');$('tools').style.display=$('shapes').style.display=m==='edit'?'':'none';reset();ghost()}
+sv.onpointerdown=e=>{const[c,r]=cell(e);
+ if(mode==='play'){const g=e.target.closest('.pc');if(!g||busy||locked||won())return;const i=+g.dataset.i;drag={i,x:e.clientX,y:e.clientY,r:P[i].r,c:P[i].c};sv.setPointerCapture(e.pointerId);g.classList.add('drag');return}
+ if(tool()==='move'){const i=P.findIndex(p=>p.cells.some(([a,b])=>p.r+a===r&&p.c+b===c));if(i>=0){drag={i,edit:1,x:c,y:r,r:P[i].r,c:P[i].c};try{sv.setPointerCapture(e.pointerId)}catch(_){}pcs.children[i].classList.add('drag')}return}
+ if(tool()==='erase'){const i=P.findIndex(p=>p.cells.some(([a,b])=>p.r+a===r&&p.c+b===c));if(i>=0){P.splice(i,1);build()}return}
+ const t=tool()==='target',cells=rotc(K[shape].c,rot),j=t?P.findIndex(p=>p.t):-1;
+ if(fit(cells,r,c,j)){if(j>=0)P.splice(j,1);P.push({kind:shape,cells,t,hr:r,hc:c,r,c});build();opt=null}};
+sv.onpointermove=e=>{
+ if(drag&&drag.edit){const[c,r]=cell(e),p=P[drag.i],nr=drag.r+r-drag.y,nc=drag.c+c-drag.x;if(fit(p.cells,nr,nc,drag.i)){p.r=p.hr=nr;p.c=p.hc=nc;update()}hov=null;ghost();return}
+ if(drag){const p=P[drag.i],s=sv.getBoundingClientRect().width/vb()[2],dx=(e.clientX-drag.x)/s,dy=(e.clientY-drag.y)/s,hz=Math.abs(dx)>Math.abs(dy),k=Math.round(hz?dx:dy),d=Math.sign(k);let r=drag.r,c=drag.c;
+  for(let j=1;j<=Math.abs(k);j++){const nr=drag.r+(hz?0:d*j),nc=drag.c+(hz?d*j:0);if(can(drag.i,nr,nc)){r=nr;c=nc}else break}
+  p.r=r;p.c=c;update();return}
+ if(mode==='edit'){const[c,r]=cell(e);hov=[r,c];ghost()}};
+sv.onpointerleave=()=>{hov=null;ghost()};
+sv.onpointerup=sv.onpointercancel=()=>{if(!drag)return;pcs.children[drag.i].classList.remove('drag');if(drag.edit){drag=null;opt=null;say('Tile moved. Tap an empty cell to place the selected shape.');return}const p=P[drag.i];
+ if(p.r!==drag.r||p.c!==drag.c){moves++;if(!p.t&&p.cells.every(([a,b])=>!inside(p.r+a,p.c+b)))p.gone=true}drag=null;update();
+ if(shared&&!won()&&moves>0)saveProgress(false);
+ if(won()&&shared)showResult();if(won())say(`<b>Solved in ${moves} moves.</b>${opt?` The shortest solution is ${opt}.`:''}`);else say(`Moves: ${moves}`)};
+
+function solve(P0,cap){
+ const n=P0.length,t=P0.findIndex(p=>p.t);if(t<0)return{err:'Place a gold tile first.'};
+ const cells=P0.map(p=>p.cells),sig=P0.map(p=>p.t?'*':JSON.stringify([...p.cells].sort())),g={};
+ sig.forEach((s,i)=>(g[s]=g[s]||[]).push(i));const G=Object.values(g),PW=cfg.W+2*M,PH=cfg.H+2*M;
+ const key=s=>G.map(a=>a.map(i=>(s[2*i]+8)*64+s[2*i+1]+8).sort((x,y)=>x-y).join()).join('|');
+ const S0=Int16Array.from(P0.flatMap(p=>[p.hr,p.hc])),idx=new Map([[key(S0),0]]),st=[S0],par=[-1],mv=[null],dep=[0],cnt=[1];let D=0,ways=0,path=null;
+ const done=s=>cells[t].every(([a,b])=>!inside(s[2*t]+a,s[2*t+1]+b));
+ if(done(S0))return{moves:0,path:[],states:1};
+ for(let h=0;h<st.length;h++){
+  if(D&&dep[h]>=D)break;if(st.length>cap)return{err:'Search limit reached before a solution was found.'};
+  const s=st[h],oc=new Int8Array(PW*PH).fill(-1);
+  for(let i=0;i<n;i++)for(const[a,b]of cells[i])oc[(s[2*i]+a+M)*PW+s[2*i+1]+b+M]=i;
+  for(let i=0;i<n;i++)for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]])for(let k=1;;k++){
+   const r=s[2*i]+dr*k,c=s[2*i+1]+dc*k;
+   if(!cells[i].every(([a,b])=>{const y=r+a,x=c+b;return okCell(i===t,y,x)&&(oc[(y+M)*PW+x+M]<0||oc[(y+M)*PW+x+M]===i)}))break;
+   const ns=s.slice();ns[2*i]=r;ns[2*i+1]=c;if(i===t&&done(ns)){if(!D){D=dep[h]+1;path=[{i,r,c}];for(let x=h;par[x]>=0;x=par[x])path.unshift(mv[x])}if(dep[h]+1===D)ways+=cnt[h];break}const kk=key(ns),j=idx.get(kk);if(j!==undefined){if(dep[j]===dep[h]+1)cnt[j]+=cnt[h];continue}
+   idx.set(kk,st.length);st.push(ns);par.push(h);mv.push({i,r,c});dep.push(dep[h]+1);cnt.push(cnt[h]);
+   }}
+ if(D)return{moves:D,ways,path,states:st.length};return{err:'No solution: this layout cannot be solved.'}}
+
+function solveX(P0,cap){
+ const n=P0.length,t=P0.findIndex(p=>p.t);if(t<0)return{err:'Place a gold tile first.'};
+ const R=100,cells=P0.map(p=>p.cells),sig=P0.map(p=>p.t?'*':JSON.stringify([...p.cells].sort())),g={};
+ sig.forEach((s,i)=>(g[s]=g[s]||[]).push(i));const G=Object.values(g),PW=cfg.W+2*M,PH=cfg.H+2*M;
+ const key=s=>G.map(a=>a.map(i=>s[2*i]===R?0:(s[2*i]+8)*64+s[2*i+1]+8).sort((x,y)=>x-y).join()).join('|');
+ const S0=Int16Array.from(P0.flatMap(p=>[p.hr,p.hc])),idx=new Map([[key(S0),0]]),st=[S0],par=[-1],mv=[null],dep=[0],cnt=[1];let D=0,ways=0,path=null,fr=Infinity;
+ const done=s=>cells[t].every(([a,b])=>!inside(s[2*t]+a,s[2*t+1]+b));
+ const add=(h,ns,m)=>{const kk=key(ns),j=idx.get(kk);if(j===undefined){idx.set(kk,st.length);st.push(ns);par.push(h);mv.push(m);dep.push(dep[h]+1);cnt.push(cnt[h])}else if(dep[j]===dep[h]+1)cnt[j]+=cnt[h]};
+ if(done(S0))return{moves:0,ways:1,path:[],states:1};
+ for(let h=0;h<st.length;h++){
+  if(D&&dep[h]>=D)break;if(st.length>cap)return{err:'Search limit reached before a solution was found.'};
+  const s=st[h],oc=new Int8Array(PW*PH).fill(-1);
+  for(let i=0;i<n;i++)if(s[2*i]!==R)for(const[a,b]of cells[i])oc[(s[2*i]+a+M)*PW+s[2*i+1]+b+M]=i;
+  for(let i=0;i<n;i++){if(s[2*i]===R)continue;
+   for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]])for(let k=1;;k++){
+    const r=s[2*i]+dr*k,c=s[2*i+1]+dc*k;
+    if(!cells[i].every(([a,b])=>{const y=r+a,x=c+b;return okCell(true,y,x)&&(oc[(y+M)*PW+x+M]<0||oc[(y+M)*PW+x+M]===i)}))break;
+    const ns=s.slice();ns[2*i]=r;ns[2*i+1]=c;
+    if(i===t&&done(ns)){if(!D){D=dep[h]+1;path=[{i,r,c,rem:1}];for(let x=h;par[x]>=0;x=par[x])path.unshift(mv[x])}if(dep[h]+1===D)ways+=cnt[h];break}
+    if(i!==t&&cells[i].every(([a,b])=>!inside(r+a,c+b))){ns[2*i]=ns[2*i+1]=R;if(fr===Infinity)fr=dep[h]+1;add(h,ns,{i,r,c,rem:1});break}
+    add(h,ns,{i,r,c})}}}
+ return D?{moves:D,ways,path,states:st.length,firstRem:fr,rems:path.filter(m=>m.rem&&m.i!==t).length}:{err:'No solution: this layout cannot be solved.'}}
+const rnd=a=>a[Math.random()*a.length|0],gv=()=>$('gold').value;
+const ui=()=>({maxE:clamp(+$('imax').value,0,12),minM:clamp(+$('imin').value,1,200)});
+const freeCells=L=>cfg.W*cfg.H-L.reduce((a,p)=>a+p.cells.length,0);
+function randL(use){
+ const kind=gv()==='any'?rnd(use):gv(),opts=[],{side,start,len,W,H}=cfg,v=side==='bottom'||side==='top';
+ for(let k=0;k<4;k++){const cells=rotc(K[kind].c,k),h=Math.max(...cells.map(x=>x[0]))+1,w=Math.max(...cells.map(x=>x[1]))+1;
+  if((v?w:h)>len||w>W||h>H)continue;
+  for(let a=start;a<=start+len-(v?w:h);a++)opts.push([cells,side==='bottom'?H-h:side==='top'?0:a,side==='right'?W-w:side==='left'?0:a])}
+ if(!opts.length)return null;
+ const[tc,r0,c0]=rnd(opts),L=[{kind,cells:tc,t:true,hr:r0,hc:c0,r:r0,c:c0}],oc=new Set(),maxE=ui().maxE;
+ tc.forEach(([a,b])=>oc.add((r0+a)+','+(c0+b)));
+ const put=kd=>{const cells=rotc(K[kd].c,Math.random()*4|0);for(let q=0;q<14;q++){const r=Math.random()*H|0,c=Math.random()*W|0;
+  if(cells.every(([a,b])=>inside(r+a,c+b)&&!oc.has((r+a)+','+(c+b)))){cells.forEach(([a,b])=>oc.add((r+a)+','+(c+b)));L.push({kind:kd,cells,t:false,hr:r,hc:c,r,c});return true}}return false};
+ let miss=0;while(freeCells(L)>maxE&&miss<40)if(!put(rnd(use)))miss++;
+ return freeCells(L)>maxE?null:L}
+function explore(L,cap){
+ const n=L.length,t=L.findIndex(p=>p.t),cells=L.map(p=>p.cells),sig=L.map(p=>p.t?'*':JSON.stringify([...p.cells].sort())),g={};
+ sig.forEach((s,i)=>(g[s]=g[s]||[]).push(i));const GR=Object.values(g),PW=cfg.W+2*M,PH=cfg.H+2*M;
+ const key=s=>GR.map(a=>a.map(i=>(s[2*i]+8)*64+s[2*i+1]+8).sort((x,y)=>x-y).join()).join('|');
+ const done=s=>cells[t].every(([a,b])=>!inside(s[2*t]+a,s[2*t+1]+b));
+ const S0=Int16Array.from(L.flatMap(p=>[p.hr,p.hc]));if(done(S0))return null;const idx=new Map([[key(S0),0]]),st=[S0],adj=[],gn=[];
+ for(let h=0;h<st.length;h++){
+  if(st.length>cap)return null;
+  const s=st[h],oc=new Int8Array(PW*PH).fill(-1),nb=[];
+  for(let i=0;i<n;i++)for(const[a,b]of cells[i])oc[(s[2*i]+a+M)*PW+s[2*i+1]+b+M]=i;
+  for(let i=0;i<n;i++)for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]])for(let k=1;;k++){
+   const r=s[2*i]+dr*k,c=s[2*i+1]+dc*k;
+   if(!cells[i].every(([a,b])=>{const y=r+a,x=c+b;return okCell(i===t,y,x)&&(oc[(y+M)*PW+x+M]<0||oc[(y+M)*PW+x+M]===i)}))break;
+   const ns=s.slice();ns[2*i]=r;ns[2*i+1]=c;if(i===t&&done(ns)){gn[h]=1;break}const kk=key(ns);let j=idx.get(kk);
+   if(j===undefined){j=st.length;idx.set(kk,j);st.push(ns)}nb.push(j)}
+  adj.push(nb)}
+ const ds=new Int32Array(st.length).fill(-1),q=[];
+ st.forEach((s,i)=>{if(gn[i]){ds[i]=1;q.push(i)}});
+ for(let h=0;h<q.length;h++)for(const j of adj[q[h]])if(ds[j]<0){ds[j]=ds[q[h]]+1;q.push(j)}
+ return{st,ds}}
+function topStates(L,k){const E=explore(L,50000);if(!E)return[];const{st,ds}=E,ids=[];
+ const ti=L.findIndex(p=>p.t);for(let i=0;i<st.length;i++)if(ds[i]>0&&L[ti].cells.every(([a,b])=>inside(st[i][2*ti]+a,st[i][2*ti+1]+b)))ids.push(i);ids.sort((a,b)=>ds[b]-ds[a]);
+ return ids.slice(0,k).map(i=>({d:ds[i],L:L.map((p,j)=>({...p,hr:st[i][2*j],hc:st[i][2*j+1],r:st[i][2*j],c:st[i][2*j+1]}))}))}
+const scX=x=>x.moves-Math.log2(x.ways)-Math.max(0,Math.ceil(x.moves*.4)-x.firstRem);
+function verify(pool,deadline){pool.sort((a,b)=>b.d-a.d);let best=null;
+ for(const{L,d}of pool){if(best&&d<=best.s)break;const now=performance.now();if((best&&now>deadline)||now>deadline+4000)break;
+  const x=solveX(L,60000);if(x.err||!x.moves||x.rems>2)continue;const s=scX(x);if(!best||s>best.s)best={L,res:x,s}}
+ return best}
+const farthest=(L,deadline)=>verify(topStates(L,12),deadline);
+function gen(ms){
+ const use=[...document.querySelectorAll('.use:checked')].map(x=>x.value);if(!use.length){say('Tick at least one shape to generate with.');return}
+ readCfg();const{minM}=ui(),T=ms*1.6,t0=performance.now();let best=null;
+ for(let round=1;round<=3;round++){let pool=[];const stop=t0+T*.5*round;
+  for(;;){const now=performance.now();if(now>=t0+T*1.5||(now>=stop&&pool.length))break;
+   const L=randL(use);if(!L)continue;pool=pool.concat(topStates(L,3)).sort((a,b)=>b.d-a.d).slice(0,24)}
+  const b=verify(pool,performance.now()+1500);if(b&&(!best||b.s>best.s))best=b;
+  if((best&&best.res.moves>=minM)||performance.now()-t0>=T*1.5)break}
+ if(!best){const gk=gv(),vert=cfg.side==='top'||cfg.side==='bottom';if(gk!=='any'&&![0,1,2,3].some(k=>Math.max(...rotc(K[gk].c,k).map(x=>x[vert?1:0]))+1<=cfg.len)){say('The gold tile does not fit through the opening. Widen the opening or choose a smaller gold shape.');return}say('No suitable puzzle was found this time. Generate again, or try fewer empty cells or ticking more shapes.');return}
+ P=best.L;opt=best.res.moves;build();setMode('play');
+ say(`Generated a puzzle with a shortest solution of <b>${opt} moves</b>, ${best.res.ways===1?'and it is the only one.':`with ${best.res.ways} different shortest solutions.`} It has ${freeCells(P)} empty cells.${best.res.rems?` Its shortest solution removes ${best.res.rems} other tile${best.res.rems>1?'s':''}.`:''}${opt<minM?` It did not reach your minimum of ${minM} moves. Try again, or allow more empty cells.`:''}`)}
+$('bG').onclick=()=>{say('Searching for a hard puzzle. This can take 10 to 20 seconds…');setTimeout(()=>gen(5000),30)};
+$('bC').onclick=()=>{const L=P.map(p=>({...p,r:p.hr,c:p.hc})),r0=solve(L,300000);if(r0.err)return say(r0.err);say('Searching for the hardest arrangement of these tiles…');
+ setTimeout(()=>{const b=farthest(L,performance.now()+6000);if(!b)return say('Could not find a suitable arrangement of these tiles (the search may be too large). Try fewer tiles.');P=b.L;opt=b.res.moves;build();setMode('play');say(`Rearranged the same tiles: the shortest solution is now <b>${opt} moves</b>, ${b.res.ways===1?'and it is the only one.':`with ${b.res.ways} different shortest solutions.`}`)},30)};
+let shared=false,shortest=null,locked=false;
+const sk=()=>'slideout:'+new URLSearchParams(location.search).get('p');
+const lsGet=()=>{try{const v=JSON.parse(localStorage.getItem(sk()));return v&&v.moves>0&&v.moves<100000?v:null}catch(e){return null}};
+const lsSet=v=>{try{localStorage.setItem(sk(),JSON.stringify(v))}catch(e){}};
+const saveProgress=done=>lsSet({moves,done:!!done,s:P.map(p=>[p.r,p.c,p.gone?1:0])});
+const KI=Object.keys(K),J2=c=>c.map(x=>x.join()).sort().join(';');
+function enc(){return[cfg.W,cfg.H,cfg.side[0],cfg.start,cfg.len,...P.map(p=>{let k=0;while(k<3&&J2(rotc(K[p.kind].c,k))!==J2(p.cells))k++;return''+KI.indexOf(p.kind)+k+(p.t?1:0)+p.hr+p.hc})].join('.')}
+function dec(s){try{const a=s.split('.');if(a.length<6||a.length>60)return null;const W=+a[0],H=+a[1],sd={b:'bottom',t:'top',l:'left',r:'right'}[a[2]],st=+a[3],ln=+a[4];
+ if(!(W>=3&&W<=7&&H>=3&&H<=7&&sd&&ln>=1&&ln<=4&&st>=0&&st+ln<=(sd==='top'||sd==='bottom'?W:H)))return null;
+ const L=[],oc=new Set();let nt=0;
+ for(const x of a.slice(5)){if(!/^[0-6][0-3][01]\d\d$/.test(x))return null;const kind=KI[+x[0]],cells=rotc(K[kind].c,+x[1]),r=+x[3],c=+x[4],t=x[2]==='1';
+  for(const[y,z]of cells){const yy=r+y,zz=c+z;if(yy>=H||zz>=W||oc.has(yy+','+zz))return null;oc.add(yy+','+zz)}
+  if(t)nt++;L.push({kind,cells,t,hr:r,hc:c,r,c})}
+ if(nt!==1)return null;cfg.W=W;cfg.H=H;cfg.side=sd;cfg.start=st;cfg.len=ln;return L}catch(e){return null}}
+let DAYN=0;
+const shareText=(mv,m)=>{const eff=m?Math.min(1,m/mv):0,perfect=!!m&&mv<=m,full=perfect?8:Math.min(7,Math.round(eff*8)),pct=perfect?100:Math.min(99,Math.floor(eff*100)),
+ lines=[(DAYN?'Slide Out Puzzle #'+DAYN+' 🟨':'Slide Out Puzzle! 🟨'),`I freed the gold tile in ${mv} move${mv===1?'':'s'}.`];
+ if(m){lines.push(perfect?"🏆 That's the shortest possible!":`Shortest possible: ${m}`);lines.push('🟩'.repeat(full)+'⬛'.repeat(8-full)+` ${pct}%`)}
+ return lines.join('\n')};
+function showResult(again){const el=$('res');document.body.classList.add('done');locked=true;if(!again)saveProgress(true);let m=shortest;if(!m){const r=solveX(P,300000);m=r.moves||0}
+ el.hidden=false;el.innerHTML=`<h2>Solved!</h2>${again?'<p style="color:var(--mute)">You already solved this puzzle on this device. Your first score is saved.</p>':''}<p>Your score: <b>${moves} move${moves===1?'':'s'}</b></p>${m?`<p>Shortest possible: <b>${m} move${m===1?'':'s'}</b>${moves<=m?'. You matched it, nice work!':''}</p>`:''}<div class="row"><button id="bCopy">Copy result</button></div><pre style="margin:10px 0 0;white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;user-select:text;-webkit-user-select:text">${shareText(moves,m)}</pre>`;
+  $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText(moves,m));$('bCopy').textContent='Copied!'}catch(e){$('bCopy').textContent='Press and hold the text below to copy it'}};
+ el.scrollIntoView({block:'nearest'})}
+$('bSh').onclick=async()=>{if(!P.some(p=>p.t))return say('Place a gold tile first.');const r=solveX(P,300000);if(r.err)return say('This puzzle cannot be solved, so it cannot be shared yet. '+r.err);
+ const base=location.origin&&location.origin!=='null'?location.origin+location.pathname:location.href.split('?')[0].split('#')[0],u=base+'?p='+enc()+'&m='+r.moves;
+ const info=`Share link ready. The shortest solution is <b>${r.moves} moves</b>.<br><input id="lnk" readonly value="${u.replace(/&/g,'&amp;')}" style="width:100%;margin-top:6px" onfocus="this.select()">`;say(info);
+ let how='manual';try{if(navigator.share){await navigator.share({title:'Slide-Out Puzzle',text:'Try this sliding puzzle!',url:u});how='shared'}}catch(e){how=e&&e.name==='AbortError'?'cancel':'manual'}
+ if(how==='manual'){try{await navigator.clipboard.writeText(u);how='copied'}catch(e){}}
+ say(info+(how==='copied'?'<br>Link copied to your clipboard.':how==='manual'?'<br>Tap the box and copy the link.':''))};
+$('bDay').onclick=()=>{if(!P.some(p=>p.t))return say('Place a gold tile first.');const r=solveX(P,300000);if(r.err)return say('This puzzle cannot be solved, so it cannot be published. '+r.err);
+ const t=new Date(),pad=x=>String(x).padStart(2,'0'),d=t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate()),n=Math.max(1,Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(2026,11,11))/864e5)+1),j=JSON.stringify({p:enc(),m:r.moves,n,d});
+ say(`Daily file ready for <b>${d}</b> (puzzle #${n}, shortest ${r.moves} moves). Save it as <b>today.json</b> and upload it to your site.<div class="row" style="margin-top:6px"><button id="bDl">Download today.json</button><button id="bDc">Copy text</button></div><textarea id="djs" readonly rows="3" style="width:100%;margin-top:6px" onfocus="this.select()">${j}</textarea>`);
+ $('bDl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download='today.json';document.body.appendChild(a);a.click();a.remove()};
+ $('bDc').onclick=async()=>{try{await navigator.clipboard.writeText(j);$('bDc').textContent='Copied!'}catch(e){$('djs').select()}}};
+$('bS').onclick=()=>{const r=solveX(P,300000);if(r.err)return say(r.err);opt=r.moves;const sl=solve(P,300000);say(`Shortest solution: <b>${r.moves} moves</b>, ${r.ways===1?'and it is the only one.':`with ${r.ways.toLocaleString()} different shortest solutions.`} (${r.states.toLocaleString()} positions explored) ${sl.err?'':sl.moves>r.moves?`Pulling tiles out through the opening saves moves here: sliding alone needs ${sl.moves}.`:'Removing tiles does not shorten it.'}`)};
+let sol=null,cur=0,playT=null;
+const NM={sq:'square',dom:'domino',big:'2×2 block',bar:'1×3 bar',L:'L-shaped tile',T:'T-shaped tile',L3:'small L tile'};
+const edgePath=(cells,r,c)=>{const h=new Set(cells.map(x=>x.join()));let d='';for(const[a,b]of cells){const y=r+a,x=c+b;
+ if(!h.has((a-1)+','+b))d+=`M${x} ${y}h1`;if(!h.has((a+1)+','+b))d+=`M${x} ${y+1}h1`;if(!h.has(a+','+(b-1)))d+=`M${x} ${y}v1`;if(!h.has(a+','+(b+1)))d+=`M${x+1} ${y}v1`}return d};
+function stopPlay(){clearInterval(playT);playT=null;$('stPlay').textContent='Play'}
+function stepTo(k){
+ if(!sol)return;const N=sol.path.length;k=Math.max(0,Math.min(N,k));cur=k;
+ P.forEach(p=>{p.r=p.hr;p.c=p.hc;p.gone=false});
+ let last=null;
+ for(let j=0;j<k;j++){const m=sol.path[j],p=P[m.i];last={m,fr:p.r,fc:p.c};p.r=m.r;p.c=m.c;if(m.rem&&!p.t)p.gone=true}
+ update();
+ const hl=$('hl');hl.innerHTML='';let msg;
+ if(!last)msg=`<b>Start position.</b> The shortest solution takes ${N} move${N===1?'':'s'}. Press Next to see the first one.`;
+ else{const p=P[last.m.i],dr=last.m.r-last.fr,dc=last.m.c-last.fc,dir=dr>0?'down':dr<0?'up':dc>0?'right':'left',n=Math.abs(dr||dc),
+   [a0,b0]=[...p.cells].sort((x,y)=>x[0]-y[0]||x[1]-y[1])[0],ir=last.fr+a0,ic=last.fc+b0;
+  const who=p.t?'the gold tile':`the ${NM[p.kind]}`,loc=inside(ir,ic)?` at row ${ir+1}, column ${ic+1}`:' in the opening';
+  const d1=edgePath(p.cells,last.fr,last.fc),d2=edgePath(p.cells,last.m.r,last.m.c);
+  hl.innerHTML=`<path class="hl-old" d="${d1}"/>`+(p.gone?'':`<path class="hl-bg" d="${d2}"/><path class="hl-new" d="${d2}"/>`);
+  msg=`<b>Move ${k} of ${N}:</b> slide ${who}${p.t?'':loc} ${dir} ${n} cell${n===1?'':'s'}.`+(last.m.rem?(p.t?' The gold tile is out, so the puzzle is solved.':' It slides out through the opening and is removed.'):'')}
+ say(msg);
+ $('stepLbl').textContent=`Step ${k} of ${N}`;$('stepRange').value=k;
+ $('stFirst').disabled=$('stPrev').disabled=k===0;$('stNext').disabled=$('stLast').disabled=k===N}
+function startPlay(){if(!sol)return;if(cur>=sol.path.length)stepTo(0);
+ playT=setInterval(()=>{stepTo(cur+1);if(cur>=sol.path.length)stopPlay()},+$('stSpd').value||1100);$('stPlay').textContent='Pause'}
+function closeStepper(quiet){stopPlay();sol=null;$('stepper').hidden=true;$('hl').innerHTML='';busy=false;if(!quiet)reset()}
+function openStepper(){if(busy)return;const r=solveX(P,300000);if(r.err)return say(r.err);opt=r.moves;setMode('play');
+ sol={path:r.path};busy=true;$('stepper').hidden=false;$('stepRange').max=r.path.length;stepTo(0)}
+$('bH').onclick=openStepper;
+$('stNext').onclick=()=>{stopPlay();stepTo(cur+1)};$('stPrev').onclick=()=>{stopPlay();stepTo(cur-1)};
+$('stFirst').onclick=()=>{stopPlay();stepTo(0)};$('stLast').onclick=()=>{stopPlay();stepTo(sol?sol.path.length:0)};
+$('stPlay').onclick=()=>{if(playT)stopPlay();else startPlay()};
+$('stSpd').onchange=()=>{if(playT){stopPlay();startPlay()}};
+$('stepRange').oninput=()=>{stopPlay();stepTo(+$('stepRange').value)};
+$('stClose').onclick=()=>closeStepper();
+addEventListener('keydown',e=>{if(!sol||(e.target&&/SELECT/.test(e.target.tagName||''))||(e.target&&e.target.type==='range'))return;
+ if(e.key==='ArrowRight'){e.preventDefault();stopPlay();stepTo(cur+1)}else if(e.key==='ArrowLeft'){e.preventDefault();stopPlay();stepTo(cur-1)}});
+$('bR').onclick=()=>{if(sol){closeStepper();return}if(!busy)reset()};
+$('mP').onclick=()=>setMode('play');$('mE').onclick=()=>setMode('edit');
+$('bRot').onclick=rotate;$('bClr').onclick=()=>{P=[];opt=null;build()};
+function rotate(){rot=(rot+1)%4;minis();ghost()}
+addEventListener('keydown',e=>{if(e.key==='r'&&mode==='edit'&&!/INPUT|SELECT/.test(e.target.tagName))rotate()});
+['iw','ih','isd','ist','iln'].forEach(id=>$(id).onchange=()=>{if(sol)closeStepper(true);readCfg();P=P.filter(p=>p.cells.every(([a,b])=>inside(p.hr+a,p.hc+b)));P.forEach(p=>{p.r=p.hr;p.c=p.hc});opt=null;build()});
+function mini(k){return`<svg width="40" height="32" viewBox="-.1 -.1 3.2 3.2">${rotc(K[k].c,rot).map(([a,b])=>`<rect x="${b}" y="${a}" width=".92" height=".92" rx=".12" fill="${K[k].col}"/>`).join('')}</svg>`}
+function minis(){for(const k in K)$('m-'+k).innerHTML=mini(k)}
+$('shapes').insertAdjacentHTML('beforeend',Object.keys(K).map(k=>`<div class="shape"><input type="radio" name="shp" value="${k}" aria-label="Place ${K[k].n}" ${k===shape?'checked':''}><span id="m-${k}"></span><span>${K[k].n}</span><input type="checkbox" class="use" value="${k}" checked aria-label="Generate with ${K[k].n}"></div>`).join(''));
+document.querySelectorAll('input[name=shp]').forEach(r=>r.onchange=()=>{shape=r.value;ghost()});
+document.querySelectorAll('input[name=tool]').forEach(r=>r.onchange=ghost);
+minis();
+const boot=()=>{const q=new URLSearchParams(location.search),pd=q.get('p'),L=pd&&dec(pd);
+ if(L){shared=true;document.body.classList.add('shared');P=L;const m=parseInt(q.get('m'),10);shortest=m>0&&m<1000?m:null;opt=shortest;
+  document.querySelector('h1').textContent=DAYN?'Daily Slide-Out Puzzle #'+DAYN:'Slide-Out Puzzle';document.querySelector('header p').textContent=(DAYN?"Today's puzzle.":"A friend shared this puzzle with you.")+' Slide the tiles until the gold tile leaves through the opening. Any other tile that fits through the opening can be slid out and removed too. Good luck!';
+  build();setMode('play');say('');
+  const sv0=lsGet(),okS=sv0&&(sv0.s===undefined||(Array.isArray(sv0.s)&&sv0.s.length===P.length&&sv0.s.every(a=>Array.isArray(a)&&a.length===3&&Number.isInteger(a[0])&&Number.isInteger(a[1])&&Math.abs(a[0])<20&&Math.abs(a[1])<20)));
+  if(sv0&&okS){if(sv0.s)P.forEach((p,i)=>{p.r=sv0.s[i][0];p.c=sv0.s[i][1];p.gone=!!sv0.s[i][2]});update();moves=sv0.moves;
+   if(sv0.done||sv0.s===undefined||won()){showResult(true);say('This puzzle is already solved on this device.')}
+   else say(`Welcome back. Your progress is saved. Moves so far: <b>${moves}</b>.`)}}
+ else{readCfg();build();setMode('play');say(pd?'That link did not look right, so here is a new puzzle. Designing…':'Designing a first puzzle…');setTimeout(()=>gen(3000),50)}};
+if(document.documentElement.dataset.daily){document.body.classList.add('shared');document.querySelector('h1').textContent='Daily Slide-Out Puzzle';document.querySelector('header p').textContent='Loading today\u2019s puzzle\u2026';
+ fetch('today.json?'+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||typeof j.p!=='string'||!/^[a-z\d.]+$/.test(j.p)||!(j.m>0&&j.m<1000)||!dec(j.p))throw 0;DAYN=Number.isInteger(j.n)&&j.n>0&&j.n<100000?j.n:0;history.replaceState(null,'','?p='+j.p+'&m='+j.m);boot()}).catch(()=>{document.querySelector('header p').textContent='Today\u2019s puzzle could not be loaded. Please try again in a little while.'})}
+else boot();
+</script></body></html>
