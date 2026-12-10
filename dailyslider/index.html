@@ -260,7 +260,7 @@ function dec(s){try{const a=s.split('.');if(a.length<6||a.length>60)return null;
   for(const[y,z]of cells){const yy=r+y,zz=c+z;if(yy>=H||zz>=W||oc.has(yy+','+zz))return null;oc.add(yy+','+zz)}
   if(t)nt++;L.push({kind,cells,t,hr:r,hc:c,r,c})}
  if(nt!==1)return null;cfg.W=W;cfg.H=H;cfg.side=sd;cfg.start=st;cfg.len=ln;return L}catch(e){return null}}
-let DAYN=0;
+let DAYN=0,DAYD='';
 const shareText=(mv,m)=>{const eff=m?Math.min(1,m/mv):0,perfect=!!m&&mv<=m,full=perfect?8:Math.min(7,Math.round(eff*8)),pct=perfect?100:Math.min(99,Math.floor(eff*100)),
  lines=[(DAYN?'Slide Out Puzzle #'+DAYN+' 🟨':'Slide Out Puzzle! 🟨'),`I freed the gold tile in ${mv} move${mv===1?'':'s'}.`];
  if(m){lines.push(perfect?"🏆 That's the shortest possible!":`Shortest possible: ${m}`);lines.push('🟩'.repeat(full)+'⬛'.repeat(8-full)+` ${pct}%`)}
@@ -331,14 +331,14 @@ document.querySelectorAll('input[name=tool]').forEach(r=>r.onchange=ghost);
 minis();
 const boot=()=>{const q=new URLSearchParams(location.search),pd=q.get('p'),L=pd&&dec(pd);
  if(L){shared=true;document.body.classList.add('shared');P=L;const m=parseInt(q.get('m'),10);shortest=m>0&&m<1000?m:null;opt=shortest;
-  document.querySelector('h1').textContent=DAYN?'Daily Slide-Out Puzzle #'+DAYN:'Slide-Out Puzzle';document.querySelector('header p').textContent=(DAYN?"Today's puzzle.":"A friend shared this puzzle with you.")+' Slide the tiles until the gold tile leaves through the opening. Any other tile that fits through the opening can be slid out and removed too. Good luck!';
+  document.querySelector('h1').textContent=DAYN?'Slide-Out Puzzle Daily'+(DAYD?' \u2013 '+DAYD:''):'Slide-Out Puzzle';document.querySelector('header p').textContent=(DAYN?"Today's puzzle.":"A friend shared this puzzle with you.")+' Slide the tiles until the gold tile leaves through the opening. Any other tile that fits through the opening can be slid out and removed too. Good luck!';
   build();setMode('play');say('');
   const sv0=lsGet(),okS=sv0&&(sv0.s===undefined||(Array.isArray(sv0.s)&&sv0.s.length===P.length&&sv0.s.every(a=>Array.isArray(a)&&a.length===3&&Number.isInteger(a[0])&&Number.isInteger(a[1])&&Math.abs(a[0])<20&&Math.abs(a[1])<20)));
   if(sv0&&okS){if(sv0.s)P.forEach((p,i)=>{p.r=sv0.s[i][0];p.c=sv0.s[i][1];p.gone=!!sv0.s[i][2]});update();moves=sv0.moves;
    if(sv0.done||sv0.s===undefined||won()){showResult(true);say('This puzzle is already solved on this device.')}
    else say(`Welcome back. Your progress is saved. Moves so far: <b>${moves}</b>.`)}}
  else{readCfg();build();setMode('play');say(pd?'That link did not look right, so here is a new puzzle. Designing…':'Designing a first puzzle…');setTimeout(()=>gen(3000),50)}};
-if(document.documentElement.dataset.daily){document.body.classList.add('shared');document.querySelector('h1').textContent='Daily Slide-Out Puzzle';document.querySelector('header p').textContent='Loading today\u2019s puzzle\u2026';
- fetch('today.json?'+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||typeof j.p!=='string'||!/^[a-z\d.]+$/.test(j.p)||!(j.m>0&&j.m<1000)||!dec(j.p))throw 0;DAYN=Number.isInteger(j.n)&&j.n>0&&j.n<100000?j.n:0;history.replaceState(null,'','?p='+j.p+'&m='+j.m);boot()}).catch(()=>{document.querySelector('header p').textContent='Today\u2019s puzzle could not be loaded. Please try again in a little while.'})}
+if(document.documentElement.dataset.daily){document.body.classList.add('shared');document.querySelector('h1').textContent='Slide-Out Puzzle Daily';document.querySelector('header p').textContent='Loading today\u2019s puzzle\u2026';
+ fetch('today.json?'+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||typeof j.p!=='string'||!/^[a-z\d.]+$/.test(j.p)||!(j.m>0&&j.m<1000)||!dec(j.p))throw 0;DAYN=Number.isInteger(j.n)&&j.n>0&&j.n<100000?j.n:1;{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(j.d||''),t=m?new Date(+m[1],+m[2]-1,+m[3]):new Date();DAYD=t.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}history.replaceState(null,'','?p='+j.p+'&m='+j.m);boot()}).catch(()=>{document.querySelector('header p').textContent='Today\u2019s puzzle could not be loaded. Please try again in a little while.'})}
 else boot();
 </script></body></html>
