@@ -88,7 +88,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="row"><button id="bRot">Rotate (R)</button><button id="bClr">Clear tray</button></div>
 </fieldset>
 <fieldset id="shapes"><legend>Shapes <small style="font-weight:400;color:var(--mute)">(pick one to place; tick to include when generating)</small></legend></fieldset>
-<p style="margin:0;color:var(--mute);font-size:.8rem">Version 33</p></aside></div>
+<p style="margin:0;color:var(--mute);font-size:.8rem">Version 34</p></aside></div>
 <footer id="dfoot" hidden></footer>
 <script>
 const K={sq:{n:'Square',c:[[0,0]],col:'#00f0ff'},dom:{n:'Domino',c:[[0,0],[0,1]],col:'#ff2bd6'},big:{n:'Block 2×2',c:[[0,0],[0,1],[1,0],[1,1]],col:'#39ff14'},bar:{n:'Bar 1×3',c:[[0,0],[0,1],[0,2]],col:'#a24bff'},L:{n:'L shape',c:[[0,0],[1,0],[2,0],[2,1]],col:'#ff4d2e'},T:{n:'T shape',c:[[0,0],[0,1],[0,2],[1,1]],col:'#00ffa3'},L3:{n:'Small L (3 cells)',c:[[0,0],[1,0],[1,1]],col:'#2f80ff'}};
@@ -278,9 +278,10 @@ const shareText=(mv,m)=>{const eff=m?Math.min(1,m/mv):0,perfect=!!m&&mv<=m,full=
  if(m){lines.push(perfect?"🏆 That's the shortest possible!":`Shortest possible: ${m}`);lines.push('🟩'.repeat(full)+'⬛'.repeat(8-full)+` ${pct}%`)}
  return lines.join('\n')};
 function bindRes(){$('bTry').onclick=startPractice;$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText(firstMoves,lastM));$('bCopy').textContent='Copied!'}catch(e){$('bCopy').textContent='Press and hold the text to copy it'}}}
-function startPractice(){practice=true;locked=false;reset();$('res').hidden=true;say(`<b>Practice run.</b> Your locked score is ${firstMoves} move${firstMoves===1?'':'s'}. Practice moves: <b>0</b>`)}
-function showPractice(){locked=true;pBest=pBest?Math.min(pBest,moves):moves;const el=$('res'),pl=n=>n+' move'+(n===1?'':'s');el.hidden=false;
- el.innerHTML=`<h2>Practice run solved!</h2><p>This run: <b>${pl(moves)}</b></p><p>Best practice run: <b>${pl(pBest)}</b></p><p>Your locked score: <b>${pl(firstMoves)}</b>${lastM?` (shortest possible: ${lastM})`:''}</p><div class="row"><button id="bTry">Try again</button><button id="bCopy">Copy locked result</button></div>`;bindRes();el.scrollIntoView({block:'nearest'})}
+function pracPanel(solved){const el=$('res'),pl=n=>n+' move'+(n===1?'':'s');el.hidden=false;
+ el.innerHTML=(solved?`<h2>Practice run solved!</h2><p>This run: <b>${pl(moves)}</b></p><p>Best practice run: <b>${pl(pBest)}</b></p>`:`<h2>Practice run</h2>`)+`<p>Your locked score: <b>${pl(firstMoves)}</b>${lastM?` (shortest possible: ${lastM})`:''}</p><div class="row"><button id="bTry">${solved?'Try again':'Restart practice'}</button><button id="bCopy">Copy result</button></div>`;bindRes()}
+function startPractice(){practice=true;locked=false;reset();pracPanel(false);say(`<b>Practice run.</b> Your locked score is ${firstMoves} move${firstMoves===1?'':'s'}. Practice moves: <b>0</b>`)}
+function showPractice(){locked=true;pBest=pBest?Math.min(pBest,moves):moves;pracPanel(true);$('res').scrollIntoView({block:'nearest'})}
 function showResult(again){const el=$('res');document.body.classList.add('done');locked=true;if(!again)saveProgress(true);let m=shortest;if(!m){const r=solveX(P,300000);m=r.moves||0}firstMoves=moves;lastM=m;
  el.hidden=false;el.innerHTML=`<h2>Solved!</h2>${again?'<p style="color:var(--mute)">You already solved this puzzle on this device. Your first score is saved.</p>':''}<p>Your score: <b>${moves} move${moves===1?'':'s'}</b></p>${m?`<p>Shortest possible: <b>${m} move${m===1?'':'s'}</b>${moves<=m?'. You matched it, nice work!':''}</p>`:''}<div class="row"><button id="bCopy">Copy result</button><button id="bTry">Try again</button></div><p style="color:var(--mute);font-size:.9rem;margin:.5rem 0 0">Try again is just for practice. Your score above stays locked.</p><pre style="margin:10px 0 0;white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;user-select:text;-webkit-user-select:text">${shareText(moves,m)}</pre>`;
   bindRes();
