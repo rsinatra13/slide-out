@@ -23,6 +23,9 @@ html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-u
 header{max-width:980px;margin:0 auto;padding:22px 20px 0}
 h1{margin:0;font-size:1.9rem;font-weight:800;letter-spacing:-.02em}
 header p{margin:.2rem 0 0;color:var(--mute)}
+#dfoot{max-width:980px;margin:0 auto;padding:0 20px 40px;color:var(--mute)}#dfoot[hidden]{display:none}#dfoot a{color:var(--brass);font-weight:600}
+.arch{list-style:none;margin:0 auto;padding:18px 20px 12px;max-width:980px}.arch li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.arch a{color:var(--ink);font-weight:700;text-decoration:none}.arch span{color:var(--mute)}
+input[type=date]{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
 .tag,.pills{display:none}
 .shared h1{font-size:clamp(2.3rem,10vw,3.6rem);line-height:1.04;letter-spacing:-.025em}
 .shared h1 .dt{display:block;margin-top:.3rem;font-size:clamp(1rem,4vw,1.35rem);font-weight:700;letter-spacing:0;color:var(--mute)}
@@ -85,7 +88,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="row"><button id="bRot">Rotate (R)</button><button id="bClr">Clear tray</button></div>
 </fieldset>
 <fieldset id="shapes"><legend>Shapes <small style="font-weight:400;color:var(--mute)">(pick one to place; tick to include when generating)</small></legend></fieldset>
-<p style="margin:0;color:var(--mute);font-size:.8rem">Version 31</p></aside></div>
+<p style="margin:0;color:var(--mute);font-size:.8rem">Version 33</p></aside></div>
+<footer id="dfoot" hidden></footer>
 <script>
 const K={sq:{n:'Square',c:[[0,0]],col:'#00f0ff'},dom:{n:'Domino',c:[[0,0],[0,1]],col:'#ff2bd6'},big:{n:'Block 2×2',c:[[0,0],[0,1],[1,0],[1,1]],col:'#39ff14'},bar:{n:'Bar 1×3',c:[[0,0],[0,1],[0,2]],col:'#a24bff'},L:{n:'L shape',c:[[0,0],[1,0],[2,0],[2,1]],col:'#ff4d2e'},T:{n:'T shape',c:[[0,0],[0,1],[0,2],[1,1]],col:'#00ffa3'},L3:{n:'Small L (3 cells)',c:[[0,0],[1,0],[1,1]],col:'#2f80ff'}};
 const TC='#f0b429',M=4,$=id=>document.getElementById(id);
@@ -149,8 +153,9 @@ sv.onpointermove=e=>{
 sv.onpointerleave=()=>{hov=null;ghost()};
 sv.onpointerup=sv.onpointercancel=()=>{if(!drag)return;pcs.children[drag.i].classList.remove('drag');if(drag.edit){drag=null;opt=null;say('Tile moved. Tap an empty cell to place the selected shape.');return}const p=P[drag.i];
  if(p.r!==drag.r||p.c!==drag.c){moves++;if(!p.t&&p.cells.every(([a,b])=>!inside(p.r+a,p.c+b)))p.gone=true}drag=null;update();
- if(shared&&!won()&&moves>0)saveProgress(false);
- if(won()&&shared)showResult();if(won())say(`<b>Solved in ${moves} moves.</b>${opt?` The shortest solution is ${opt}.`:''}`);else say(`Moves: ${moves}`)};
+ if(shared&&!practice&&!won()&&moves>0)saveProgress(false);
+ if(won()&&shared){if(practice)showPractice();else showResult()}
+ if(practice)say(won()?`<b>Practice run: solved in ${moves} moves.</b> Your locked score stays at ${firstMoves}.`:`Practice moves: <b>${moves}</b> \u00b7 your locked score: ${firstMoves}`);else if(won())say(`<b>Solved in ${moves} moves.</b>${opt?` The shortest solution is ${opt}.`:''}`);else say(`Moves: ${moves}`)};
 
 function flood(ci,r0,c0,free){const q=[[r0,c0]],seen=new Set([(r0+32)*128+c0+32]);
  for(let h=0;h<q.length;h++){const r=q[h][0],c=q[h][1];
@@ -253,7 +258,7 @@ function gen(ms){
 $('bG').onclick=()=>{say('Searching for a hard puzzle. This can take 10 to 20 seconds…');setTimeout(()=>gen(5000),30)};
 $('bC').onclick=()=>{const L=P.map(p=>({...p,r:p.hr,c:p.hc})),r0=solve(L,300000);if(r0.err)return say(r0.err);say('Searching for the hardest arrangement of these tiles…');
  setTimeout(()=>{const b=farthest(L,performance.now()+6000);if(!b)return say('Could not find a suitable arrangement of these tiles (the search may be too large). Try fewer tiles.');P=b.L;opt=b.res.moves;build();setMode('play');say(`Rearranged the same tiles: the shortest solution is now <b>${opt} moves</b>, ${b.res.ways===1?'and it is the only one.':`with ${b.res.ways} different shortest solutions.`}`)},30)};
-let shared=false,shortest=null,locked=false;
+let shared=false,shortest=null,locked=false,practice=false,firstMoves=0,lastM=0,pBest=0;
 const sk=()=>'slideout:'+new URLSearchParams(location.search).get('p');
 const lsGet=()=>{try{const v=JSON.parse(localStorage.getItem(sk()));return v&&v.moves>0&&v.moves<100000?v:null}catch(e){return null}};
 const lsSet=v=>{try{localStorage.setItem(sk(),JSON.stringify(v))}catch(e){}};
@@ -267,14 +272,18 @@ function dec(s){try{const a=s.split('.');if(a.length<6||a.length>60)return null;
   for(const[y,z]of cells){const yy=r+y,zz=c+z;if(yy>=H||zz>=W||oc.has(yy+','+zz))return null;oc.add(yy+','+zz)}
   if(t)nt++;L.push({kind,cells,t,hr:r,hc:c,r,c})}
  if(nt!==1)return null;cfg.W=W;cfg.H=H;cfg.side=sd;cfg.start=st;cfg.len=ln;return L}catch(e){return null}}
-let DAYN=0,DAYD='';
+let DAYN=0,DAYD='',DAYP=false;
 const shareText=(mv,m)=>{const eff=m?Math.min(1,m/mv):0,perfect=!!m&&mv<=m,full=perfect?8:Math.min(7,Math.round(eff*8)),pct=perfect?100:Math.min(99,Math.floor(eff*100)),
  lines=[(DAYN?'Slide Out Puzzle #'+DAYN+' 🟨':'Slide Out Puzzle! 🟨'),`I freed the gold tile in ${mv} move${mv===1?'':'s'}.`];
  if(m){lines.push(perfect?"🏆 That's the shortest possible!":`Shortest possible: ${m}`);lines.push('🟩'.repeat(full)+'⬛'.repeat(8-full)+` ${pct}%`)}
  return lines.join('\n')};
-function showResult(again){const el=$('res');document.body.classList.add('done');locked=true;if(!again)saveProgress(true);let m=shortest;if(!m){const r=solveX(P,300000);m=r.moves||0}
- el.hidden=false;el.innerHTML=`<h2>Solved!</h2>${again?'<p style="color:var(--mute)">You already solved this puzzle on this device. Your first score is saved.</p>':''}<p>Your score: <b>${moves} move${moves===1?'':'s'}</b></p>${m?`<p>Shortest possible: <b>${m} move${m===1?'':'s'}</b>${moves<=m?'. You matched it, nice work!':''}</p>`:''}<div class="row"><button id="bCopy">Copy result</button></div><pre style="margin:10px 0 0;white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;user-select:text;-webkit-user-select:text">${shareText(moves,m)}</pre>`;
-  $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText(moves,m));$('bCopy').textContent='Copied!'}catch(e){$('bCopy').textContent='Press and hold the text below to copy it'}};
+function bindRes(){$('bTry').onclick=startPractice;$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText(firstMoves,lastM));$('bCopy').textContent='Copied!'}catch(e){$('bCopy').textContent='Press and hold the text to copy it'}}}
+function startPractice(){practice=true;locked=false;reset();$('res').hidden=true;say(`<b>Practice run.</b> Your locked score is ${firstMoves} move${firstMoves===1?'':'s'}. Practice moves: <b>0</b>`)}
+function showPractice(){locked=true;pBest=pBest?Math.min(pBest,moves):moves;const el=$('res'),pl=n=>n+' move'+(n===1?'':'s');el.hidden=false;
+ el.innerHTML=`<h2>Practice run solved!</h2><p>This run: <b>${pl(moves)}</b></p><p>Best practice run: <b>${pl(pBest)}</b></p><p>Your locked score: <b>${pl(firstMoves)}</b>${lastM?` (shortest possible: ${lastM})`:''}</p><div class="row"><button id="bTry">Try again</button><button id="bCopy">Copy locked result</button></div>`;bindRes();el.scrollIntoView({block:'nearest'})}
+function showResult(again){const el=$('res');document.body.classList.add('done');locked=true;if(!again)saveProgress(true);let m=shortest;if(!m){const r=solveX(P,300000);m=r.moves||0}firstMoves=moves;lastM=m;
+ el.hidden=false;el.innerHTML=`<h2>Solved!</h2>${again?'<p style="color:var(--mute)">You already solved this puzzle on this device. Your first score is saved.</p>':''}<p>Your score: <b>${moves} move${moves===1?'':'s'}</b></p>${m?`<p>Shortest possible: <b>${m} move${m===1?'':'s'}</b>${moves<=m?'. You matched it, nice work!':''}</p>`:''}<div class="row"><button id="bCopy">Copy result</button><button id="bTry">Try again</button></div><p style="color:var(--mute);font-size:.9rem;margin:.5rem 0 0">Try again is just for practice. Your score above stays locked.</p><pre style="margin:10px 0 0;white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;user-select:text;-webkit-user-select:text">${shareText(moves,m)}</pre>`;
+  bindRes();
  el.scrollIntoView({block:'nearest'})}
 $('bSh').onclick=async()=>{if(!P.some(p=>p.t))return say('Place a gold tile first.');const r=solveX(P,300000);if(r.err)return say('This puzzle cannot be solved, so it cannot be shared yet. '+r.err);
  const base=location.origin&&location.origin!=='null'?location.origin+location.pathname:location.href.split('?')[0].split('#')[0],u=base+'?p='+enc()+'&m='+r.moves+'&v=2';
@@ -282,11 +291,18 @@ $('bSh').onclick=async()=>{if(!P.some(p=>p.t))return say('Place a gold tile firs
  let how='manual';try{if(navigator.share){await navigator.share({title:'Slide-Out Puzzle',text:'Try this sliding puzzle!',url:u});how='shared'}}catch(e){how=e&&e.name==='AbortError'?'cancel':'manual'}
  if(how==='manual'){try{await navigator.clipboard.writeText(u);how='copied'}catch(e){}}
  say(info+(how==='copied'?'<br>Link copied to your clipboard.':how==='manual'?'<br>Tap the box and copy the link.':''))};
-$('bDay').onclick=()=>{if(!P.some(p=>p.t))return say('Place a gold tile first.');const r=solveX(P,300000);if(r.err)return say('This puzzle cannot be solved, so it cannot be published. '+r.err);
- const t=new Date(),pad=x=>String(x).padStart(2,'0'),d=t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate()),n=Math.max(1,Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-new Date(2026,11,11))/864e5)+1),j=JSON.stringify({p:enc(),m:r.moves,v:2,n,d});
- say(`Daily file ready for <b>${d}</b> (puzzle #${n}, shortest ${r.moves} moves). Save it as <b>today.json</b> and upload it to your site.<div class="row" style="margin-top:6px"><button id="bDl">Download today.json</button><button id="bDc">Copy text</button></div><textarea id="djs" readonly rows="3" style="width:100%;margin-top:6px" onfocus="this.select()">${j}</textarea>`);
- $('bDl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download='today.json';document.body.appendChild(a);a.click();a.remove()};
- $('bDc').onclick=async()=>{try{await navigator.clipboard.writeText(j);$('bDc').textContent='Copied!'}catch(e){$('djs').select()}}};
+$('bDay').onclick=()=>{if(!P.some(p=>p.t))return say('Place a gold tile first.');mkDaily(null)};
+async function mkDaily(d0){const r=solveX(P,300000);if(r.err)return say('This puzzle cannot be solved, so it cannot be published. '+r.err);
+ const pad=x=>String(x).padStart(2,'0'),t=new Date(),d=d0||t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate()),mm=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d);if(!mm)return say('Pick a valid date.');
+ const n=Math.max(1,Math.round((Date.UTC(+mm[1],+mm[2]-1,+mm[3])-Date.UTC(2026,11,11))/864e5)+1);
+ say('Building the puzzle list…');let list=[],note='';
+ try{const x=await fetch('dailyslider/puzzles.json?'+Date.now(),{cache:'no-store'});if(x.ok){const a=await x.json();if(Array.isArray(a))list=a.filter(q=>q&&typeof q.p==='string'&&typeof q.d==='string')}else note='No puzzles.json was found on the site yet, so this file holds only this puzzle.'}catch(e){note='Could not read the existing puzzles.json (are you offline?), so this file holds only this puzzle. Do not upload it if the site already has earlier puzzles.'}
+ list=list.filter(q=>q.d!==d);list.push({p:enc(),m:r.moves,v:2,n,d});list.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+ const j='[\n'+list.map(q=>JSON.stringify(q)).join(',\n')+'\n]';
+ say(`Puzzle list ready: <b>${list.length}</b> puzzle${list.length===1?'':'s'}, including this one for <b>${d}</b> (#${n}, shortest ${r.moves} moves).${note?'<br><b>'+note+'</b>':''}<div class="row" style="margin-top:6px"><label>Date <input type="date" id="dd" value="${d}"></label><button id="bDu">Use this date</button></div><div class="row" style="margin-top:6px"><button id="bDl">Download puzzles.json</button><button id="bDc">Copy text</button></div>Upload it to the dailyslider folder, replacing the old file.<textarea id="djs" readonly rows="4" style="width:100%;margin-top:6px" onfocus="this.select()">${j.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea>`);
+ $('bDu').onclick=()=>mkDaily($('dd').value);
+ $('bDl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([j],{type:'application/json'}));a.download='puzzles.json';document.body.appendChild(a);a.click();a.remove()};
+ $('bDc').onclick=async()=>{try{await navigator.clipboard.writeText(j);$('bDc').textContent='Copied!'}catch(e){$('djs').select()}}}
 $('bS').onclick=()=>{const r=solveX(P,300000);if(r.err)return say(r.err);opt=r.moves;const sl=solve(P,300000);say(`Shortest solution: <b>${r.moves} moves</b>, ${r.ways===1?'and it is the only one.':`with ${r.ways.toLocaleString()} different shortest solutions.`} (${r.states.toLocaleString()} positions explored) ${sl.err?'':sl.moves>r.moves?`Pulling tiles out through the opening saves moves here: sliding alone needs ${sl.moves}.`:'Removing tiles does not shorten it.'}`)};
 let sol=null,cur=0,playT=null;
 const NM={sq:'square',dom:'domino',big:'2×2 block',bar:'1×3 bar',L:'L-shaped tile',T:'T-shaped tile',L3:'small L tile'};
@@ -338,15 +354,32 @@ document.querySelectorAll('input[name=tool]').forEach(r=>r.onchange=ghost);
 minis();
 const boot=()=>{const q=new URLSearchParams(location.search),pd=q.get('p'),L=pd&&dec(pd);
  if(L){shared=true;document.body.classList.add('shared');P=L;const m=parseInt(q.get('m'),10);shortest=q.get('v')==='2'&&m>0&&m<1000?m:null;opt=shortest;
-  document.querySelector('h1').innerHTML=DAYN?'Slide-Out Puzzle Daily'+(DAYD?'<span class="dt">'+DAYD+'</span>':''):'Slide-Out Puzzle';document.querySelector('header p').textContent=(DAYN?"Today's puzzle.":"A friend shared this puzzle with you.")+' Slide the tiles until the gold tile leaves through the opening. Any other tile that fits through the opening can be slid out and removed too. You can drag a tile around corners without letting go, and it counts as one move. Good luck!';
+  document.querySelector('h1').innerHTML=DAYN?'Slide-Out Puzzle Daily'+(DAYD?'<span class="dt">'+DAYD+'</span>':''):'Slide-Out Puzzle';document.querySelector('header p').textContent=(DAYN?(DAYP?'A past puzzle.':"Today's puzzle."):"A friend shared this puzzle with you.")+' Slide the tiles until the gold tile leaves through the opening. Any other tile that fits through the opening can be slid out and removed too. You can drag a tile around corners without letting go, and it counts as one move. Good luck!';
   build();setMode('play');say('');
   const sv0=lsGet(),okS=sv0&&(sv0.s===undefined||(Array.isArray(sv0.s)&&sv0.s.length===P.length&&sv0.s.every(a=>Array.isArray(a)&&a.length===3&&Number.isInteger(a[0])&&Number.isInteger(a[1])&&Math.abs(a[0])<20&&Math.abs(a[1])<20)));
   if(sv0&&okS){if(sv0.s)P.forEach((p,i)=>{p.r=sv0.s[i][0];p.c=sv0.s[i][1];p.gone=!!sv0.s[i][2]});update();moves=sv0.moves;
    if(sv0.done||sv0.s===undefined||won()){showResult(true);say('This puzzle is already solved on this device.')}
    else say(`Welcome back. Your progress is saved. Moves so far: <b>${moves}</b>.`)}}
  else{readCfg();build();setMode('play');say(pd?'That link did not look right, so here is a new puzzle. Designing…':'Designing a first puzzle…');setTimeout(()=>gen(3000),50)}};
-if(document.documentElement.dataset.daily){document.body.classList.add('shared');document.querySelector('h1').textContent='Slide-Out Puzzle Daily';document.querySelector('header p').textContent='Loading today\u2019s puzzle\u2026';
- fetch('today.json?'+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||typeof j.p!=='string'||!/^[a-z\d.]+$/.test(j.p)||!(j.m>0&&j.m<1000)||!dec(j.p))throw 0;DAYN=Number.isInteger(j.n)&&j.n>0&&j.n<100000?j.n:1;{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(j.d||''),t=m?new Date(+m[1],+m[2]-1,+m[3]):new Date();DAYD=t.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}history.replaceState(null,'','?p='+j.p+'&m='+j.m+(j.v===2?'&v=2':''));boot()}).catch(()=>{document.querySelector('header p').textContent='Today\u2019s puzzle could not be loaded. Please try again in a little while.'})}
+if(document.documentElement.dataset.daily){document.body.classList.add('shared');const H1=document.querySelector('h1'),HP=document.querySelector('header p'),FT=$('dfoot'),qs=new URLSearchParams(location.search);
+ H1.textContent='Slide-Out Puzzle Daily';HP.textContent='Loading today’s puzzle…';
+ const pad=x=>String(x).padStart(2,'0'),now=new Date(),td=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate()),
+  nice=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d);return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})},
+  get=u=>fetch(u+'?'+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()});
+ get('puzzles.json').then(a=>{if(!Array.isArray(a))throw 0;return a}).catch(()=>get('today.json').then(j=>[j]))
+ .then(a=>{const ok=a.filter(j=>j&&typeof j.p==='string'&&/^[a-z\d.]+$/.test(j.p)&&j.m>0&&j.m<1000&&/^\d{4}-\d\d-\d\d$/.test(j.d||'')).sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
+  let vis=ok.filter(j=>j.d<=td);if(!vis.length)vis=ok;if(!vis.length)throw 0;
+  const last=vis[vis.length-1],sel=vis.find(x=>x.d===qs.get('d')),j=sel||last;FT.hidden=false;
+  if(qs.has('archive')){document.querySelector('.wrap').style.display='none';HP.textContent='Past puzzles';
+   const ul=document.createElement('ul');ul.className='arch';
+   [...vis].reverse().forEach(x=>{let r='';try{const v=JSON.parse(localStorage.getItem('slideout:'+x.p));if(v&&v.moves>0)r=v.done?'Solved in '+(+v.moves|0)+' moves':'In progress'}catch(e){}
+    const li=document.createElement('li');li.innerHTML='<a href="./?d='+x.d+'">'+(Number.isInteger(x.n)&&x.n>0&&x.n<100000?'#'+x.n+' · ':'')+nice(x.d)+'</a><span>'+r+'</span>';ul.append(li)});
+   document.querySelector('header').after(ul);FT.innerHTML='<a href="./">Today’s puzzle</a>';return}
+  if(!dec(j.p))throw 0;
+  DAYN=Number.isInteger(j.n)&&j.n>0&&j.n<100000?j.n:1;DAYD=nice(j.d);DAYP=j!==last;
+  FT.innerHTML='<a href="./?archive">Past puzzles</a>'+(DAYP?' · <a href="./">Today’s puzzle</a>':'');
+  history.replaceState(null,'','?'+(sel?'d='+j.d+'&':'')+'p='+j.p+'&m='+j.m+(j.v===2?'&v=2':''));boot()})
+ .catch(()=>{HP.textContent='Today’s puzzle could not be loaded. Please try again in a little while.'})}
 else boot();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
