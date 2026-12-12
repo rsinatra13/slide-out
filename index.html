@@ -88,7 +88,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="row"><button id="bRot">Rotate (R)</button><button id="bClr">Clear tray</button></div>
 </fieldset>
 <fieldset id="shapes"><legend>Shapes <small style="font-weight:400;color:var(--mute)">(pick one to place; tick to include when generating)</small></legend></fieldset>
-<p style="margin:0;color:var(--mute);font-size:.8rem">Version 34</p></aside></div>
+<p style="margin:0;color:var(--mute);font-size:.8rem">Version 35</p></aside></div>
 <footer id="dfoot" hidden></footer>
 <script>
 const K={sq:{n:'Square',c:[[0,0]],col:'#00f0ff'},dom:{n:'Domino',c:[[0,0],[0,1]],col:'#ff2bd6'},big:{n:'Block 2×2',c:[[0,0],[0,1],[1,0],[1,1]],col:'#39ff14'},bar:{n:'Bar 1×3',c:[[0,0],[0,1],[0,2]],col:'#a24bff'},L:{n:'L shape',c:[[0,0],[1,0],[2,0],[2,1]],col:'#ff4d2e'},T:{n:'T shape',c:[[0,0],[0,1],[0,2],[1,1]],col:'#00ffa3'},L3:{n:'Small L (3 cells)',c:[[0,0],[1,0],[1,1]],col:'#2f80ff'}};
@@ -298,6 +298,7 @@ async function mkDaily(d0){const r=solveX(P,300000);if(r.err)return say('This pu
  const n=Math.max(1,Math.round((Date.UTC(+mm[1],+mm[2]-1,+mm[3])-Date.UTC(2026,11,11))/864e5)+1);
  say('Building the puzzle list…');let list=[],note='';
  try{const x=await fetch('dailyslider/puzzles.json?'+Date.now(),{cache:'no-store'});if(x.ok){const a=await x.json();if(Array.isArray(a))list=a.filter(q=>q&&typeof q.p==='string'&&typeof q.d==='string')}else note='No puzzles.json was found on the site yet, so this file holds only this puzzle.'}catch(e){note='Could not read the existing puzzles.json (are you offline?), so this file holds only this puzzle. Do not upload it if the site already has earlier puzzles.'}
+ try{const x=await fetch('dailyslider/today.json?'+Date.now(),{cache:'no-store'});if(x.ok){const o=await x.json();if(o&&typeof o.p==='string'&&/^[a-z\d.]+$/.test(o.p)&&/^\d{4}-\d\d-\d\d$/.test(o.d||'')&&o.d!==d&&!list.some(q=>q.d===o.d)){list.push(o);note+=(note?' ':'')+'Also added the puzzle from today.json ('+o.d+') to the archive.'}}}catch(e){}
  list=list.filter(q=>q.d!==d);list.push({p:enc(),m:r.moves,v:2,n,d});list.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
  const j='[\n'+list.map(q=>JSON.stringify(q)).join(',\n')+'\n]';
  say(`Puzzle list ready: <b>${list.length}</b> puzzle${list.length===1?'':'s'}, including this one for <b>${d}</b> (#${n}, shortest ${r.moves} moves).${note?'<br><b>'+note+'</b>':''}<div class="row" style="margin-top:6px"><label>Date <input type="date" id="dd" value="${d}"></label><button id="bDu">Use this date</button></div><div class="row" style="margin-top:6px"><button id="bDl">Download puzzles.json</button><button id="bDc">Copy text</button></div>Upload it to the dailyslider folder, replacing the old file.<textarea id="djs" readonly rows="4" style="width:100%;margin-top:6px" onfocus="this.select()">${j.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea>`);
