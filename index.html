@@ -35,9 +35,9 @@ input[type=date]{font:inherit;color:inherit;background:var(--bg);border:1px soli
 .wrap{display:flex;flex-wrap:wrap;gap:24px;max-width:980px;margin:0 auto;padding:18px 20px 32px}
 .board{flex:1 1 380px;max-width:560px}
 aside{flex:1 1 280px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:14px;align-content:start}
-#sv{width:100%;height:auto;display:block;touch-action:none;user-select:none}
+#sv{width:100%;height:auto;display:block;touch-action:pan-y;user-select:none}
 .tray{fill:var(--tray)}.cl{fill:var(--cell)}.co{fill:var(--corr);stroke:var(--brass);stroke-width:.04;stroke-dasharray:.12 .12}
-.pc{transition:transform .16s ease,opacity .3s ease;cursor:grab}.pc.drag{transition:none;cursor:grabbing}
+.pc{transition:transform .16s ease,opacity .3s ease;cursor:grab;touch-action:none}.pc.drag{transition:none;cursor:grabbing}
 #st{min-height:2.9em;margin:.6rem 0 0;color:var(--mute)}#st b{color:var(--ink)}
 fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
 legend{font-weight:600;padding:0;margin-bottom:6px}
@@ -46,7 +46,7 @@ label{display:flex;gap:6px;align-items:center}
 input[type=number],select{width:4.2rem;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
 select{width:auto}
 button{font:inherit;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
-button:hover{border-color:var(--brass)}button.on{background:var(--brass);border-color:var(--brass);color:#1a1405}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}@media(hover:hover){button:hover{border-color:var(--brass)}}button.on{background:var(--brass);border-color:var(--brass);color:#1a1405}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .shape{display:grid;grid-template-columns:auto 44px 1fr auto;gap:8px;align-items:center}
 .shape small{color:var(--mute)}
@@ -88,7 +88,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="row"><button id="bRot">Rotate (R)</button><button id="bClr">Clear tray</button></div>
 </fieldset>
 <fieldset id="shapes"><legend>Shapes <small style="font-weight:400;color:var(--mute)">(pick one to place; tick to include when generating)</small></legend></fieldset>
-<p style="margin:0;color:var(--mute);font-size:.8rem">Version 35</p></aside></div>
+<p style="margin:0;color:var(--mute);font-size:.8rem">Version 37</p></aside></div>
 <footer id="dfoot" hidden></footer>
 <script>
 const K={sq:{n:'Square',c:[[0,0]],col:'#00f0ff'},dom:{n:'Domino',c:[[0,0],[0,1]],col:'#ff2bd6'},big:{n:'Block 2×2',c:[[0,0],[0,1],[1,0],[1,1]],col:'#39ff14'},bar:{n:'Bar 1×3',c:[[0,0],[0,1],[0,2]],col:'#a24bff'},L:{n:'L shape',c:[[0,0],[1,0],[2,0],[2,1]],col:'#ff4d2e'},T:{n:'T shape',c:[[0,0],[0,1],[0,2],[1,1]],col:'#00ffa3'},L3:{n:'Small L (3 cells)',c:[[0,0],[1,0],[1,1]],col:'#2f80ff'}};
@@ -277,7 +277,10 @@ const shareText=(mv,m)=>{const eff=m?Math.min(1,m/mv):0,perfect=!!m&&mv<=m,full=
  lines=[(DAYN?'Slide Out Puzzle #'+DAYN+' 🟨':'Slide Out Puzzle! 🟨'),`I freed the gold tile in ${mv} move${mv===1?'':'s'}.`];
  if(m){lines.push(perfect?"🏆 That's the shortest possible!":`Shortest possible: ${m}`);lines.push('🟩'.repeat(full)+'⬛'.repeat(8-full)+` ${pct}%`)}
  return lines.join('\n')};
-function bindRes(){$('bTry').onclick=startPractice;$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText(firstMoves,lastM));$('bCopy').textContent='Copied!'}catch(e){$('bCopy').textContent='Press and hold the text to copy it'}}}
+function copyText(t,btn){const ok=()=>{btn.textContent='Copied!'},bad=()=>{btn.textContent='Press and hold the text to copy it'},
+ fb=()=>{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);let r=false;try{r=document.execCommand('copy')}catch(e){}ta.remove();return r};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>fb()?ok():bad());else fb()?ok():bad()}
+function bindRes(){$('bTry').onclick=startPractice;$('bCopy').onclick=()=>copyText(shareText(firstMoves,lastM),$('bCopy'))}
 function pracPanel(solved){const el=$('res'),pl=n=>n+' move'+(n===1?'':'s');el.hidden=false;
  el.innerHTML=(solved?`<h2>Practice run solved!</h2><p>This run: <b>${pl(moves)}</b></p><p>Best practice run: <b>${pl(pBest)}</b></p>`:`<h2>Practice run</h2>`)+`<p>Your locked score: <b>${pl(firstMoves)}</b>${lastM?` (shortest possible: ${lastM})`:''}</p><div class="row"><button id="bTry">${solved?'Try again':'Restart practice'}</button><button id="bCopy">Copy result</button></div>`;bindRes()}
 function startPractice(){practice=true;locked=false;reset();pracPanel(false);say(`<b>Practice run.</b> Your locked score is ${firstMoves} move${firstMoves===1?'':'s'}. Practice moves: <b>0</b>`)}
